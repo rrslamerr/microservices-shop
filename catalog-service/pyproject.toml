@@ -12,3 +12,18 @@ dependencies = [
     "sqlalchemy>=2.1.9",
     "uvicorn[standard]>=0.55.0",
 ]
+
+[dependency-groups]
+dev = ["ruff", "mypy"]
+
+[tool.ruff]
+line-length = 88
+target-version = "py314"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM", "ASYNC"]
+
+[tool.mypy]
+python_version = "3.14"
+strict = true
+warn_unused_configs = true
