@@ -4,7 +4,8 @@ from fastapi import Depends
 
 from app.api.dependencies.db import SessionDep
 from app.repositories.product import ProductRepository
-from app.services.product import ProductRepositoryProtocol, ProductService
+from app.repositories.protocols.product import ProductRepositoryProtocol
+from app.services.product import ProductService
 
 
 def get_product_repository(session: SessionDep) -> ProductRepositoryProtocol:

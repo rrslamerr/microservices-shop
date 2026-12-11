@@ -31,7 +31,7 @@ class ProductService:
     def create(self, data: ProductCreateDTO) -> ProductDTO:
         product = self.repository.create(
             name=data.name,
-            description=data.description,
+            description=data.description or "",
             price=data.price,
             image=data.image,
             category=data.category,
