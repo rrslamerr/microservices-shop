@@ -10,8 +10,14 @@ class ProductRepository:
     def __init__(self, session: Session) -> None:
         self.session = session
 
-    def get_all(self) -> list[Product]:
-        return list(self.session.scalars(select(Product).order_by(Product.name)))
+    def get_all(self, *, offset: int = 0, limit: int = 100) -> list[Product]:
+        stmt = (
+            select(Product)
+            .order_by(Product.name, Product.id)
+            .offset(offset)
+            .limit(limit)
+        )
+        return list(self.session.scalars(stmt))
 
     def get_by_id(self, product_id: UUID) -> Product | None:
         return self.session.get(Product, product_id)
