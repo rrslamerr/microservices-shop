@@ -10,8 +10,10 @@ class Settings(BaseSettings):
         extra="ignore",
     )
 
-    database_url: str
+    api_prefix: str = "/api/v1"
     debug: bool = False
+
+    database_url: str
 
 
 @lru_cache

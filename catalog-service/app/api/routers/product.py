@@ -11,17 +11,17 @@ router = APIRouter(prefix="/products", tags=["products"])
 
 
 @router.get("/{product_id}", response_model=ProductResponse)
-def get_product(product_id: UUID, service: ProductServiceDep) -> ProductDTO:
-    return service.get_by_id(product_id)
+async def get_product(product_id: UUID, service: ProductServiceDep) -> ProductDTO:
+    return await service.get_by_id(product_id)
 
 
 @router.get("", response_model=list[ProductResponse])
-def get_products(
+async def get_products(
     service: ProductServiceDep,
     page: Annotated[int, Query(ge=1)] = 1,
     page_size: Annotated[int, Query(ge=1, le=100)] = 100,
 ) -> list[ProductDTO]:
-    return service.get_all(page=page, page_size=page_size)
+    return await service.get_all(page=page, page_size=page_size)
 
 
 @router.post(
@@ -29,6 +29,6 @@ def get_products(
     response_model=ProductResponse,
     status_code=status.HTTP_201_CREATED,
 )
-def create_product(data: ProductCreate, service: ProductServiceDep) -> ProductDTO:
+async def create_product(data: ProductCreate, service: ProductServiceDep) -> ProductDTO:
     create_dto = ProductCreateDTO(**data.model_dump())
-    return service.create(create_dto)
+    return await service.create(create_dto)

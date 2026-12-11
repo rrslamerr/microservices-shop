@@ -5,10 +5,10 @@ from app.models.product import Product
 
 
 class ProductRepositoryProtocol(Protocol):
-    def get_all(self, *, offset: int = 0, limit: int = 100) -> list[Product]: ...
-    def get_by_id(self, product_id: UUID) -> Product | None: ...
+    async def get_all(self, *, offset: int = 0, limit: int = 100) -> list[Product]: ...
+    async def get_by_id(self, product_id: UUID) -> Product | None: ...
 
-    def create(
+    async def create(
         self,
         *,
         name: str,
