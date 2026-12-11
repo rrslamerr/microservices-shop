@@ -7,14 +7,15 @@ authors = [{ name = "Sergey Velichko", email = "s.v.velichko.06@gmail.com" }]
 requires-python = ">=3.14"
 dependencies = [
     "fastapi>=0.165.0",
-    "psycopg2-binary>=2.9.13",
+    "asyncpg>=0.32.0",
     "pydantic-settings>=2.16.3",
-    "sqlalchemy>=2.1.9",
     "uvicorn[standard]>=0.55.0",
+    "sqlalchemy[asyncio]>=2.1.10",
+    "alembic>=1.20.1",
 ]
 
 [dependency-groups]
-dev = ["ruff", "mypy"]
+dev = ["mypy>=2.4.1", "pre-commit>=4.7.0", "ruff>=0.17.7"]
 
 [tool.ruff]
 line-length = 88
