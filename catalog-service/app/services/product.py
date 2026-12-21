@@ -14,22 +14,22 @@ class ProductService:
         session: AsyncSession,
         repository: ProductRepositoryProtocol,
     ) -> None:
-        self.session = session
-        self.repository = repository
+        self._session = session
+        self._repository = repository
 
     async def get_all(self, *, page: int = 1, page_size: int = 100) -> list[ProductDTO]:
         offset = (page - 1) * page_size
-        products = await self.repository.get_all(offset=offset, limit=page_size)
+        products = await self._repository.get_all(offset=offset, limit=page_size)
         return [self._to_dto(product) for product in products]
 
     async def get_by_id(self, product_id: UUID) -> ProductDTO:
-        product = await self.repository.get_by_id(product_id)
+        product = await self._repository.get_by_id(product_id)
         if product is None:
             raise ProductNotFoundError(f"Product {product_id} not found.")
         return self._to_dto(product)
 
     async def create(self, data: ProductCreateDTO) -> ProductDTO:
-        product = await self.repository.create(
+        product = await self._repository.create(
             name=data.name,
             description=data.description or "",
             price=data.price,
@@ -37,11 +37,11 @@ class ProductService:
             category=data.category,
         )
         try:
-            await self.session.commit()
+            await self._session.commit()
         except Exception:
-            await self.session.rollback()
+            await self._session.rollback()
             raise
-        await self.session.refresh(product)
+        await self._session.refresh(product)
         return self._to_dto(product)
 
     @staticmethod
