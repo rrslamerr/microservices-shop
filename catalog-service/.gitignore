@@ -16,8 +16,3 @@ __pycache__/
 .mypy_cache/
 .coverage
 htmlcov/
-
-# Build artifacts
-build/
-dist/
-*.egg-info/
