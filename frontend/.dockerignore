@@ -1,3 +1,4 @@
+# Docker build exclusions
 node_modules
 dist
 .git
