@@ -9,6 +9,6 @@ class AppError(Exception):
 
 
 class ProductNotFoundError(AppError):
-    """Missing product error"""
+    """Missing product error."""
 
     status_code = 404

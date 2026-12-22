@@ -21,7 +21,6 @@ def get_product_service(
     session: SessionDep,
     repository: ProductRepositoryDep,
 ) -> ProductService:
-
     return ProductService(
         session=session,
         repository=repository,
