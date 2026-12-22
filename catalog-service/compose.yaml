@@ -1,0 +1,85 @@
+services:
+  db:
+    image: postgres:19-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-catalog}
+      POSTGRES_USER: ${POSTGRES_USER:-user}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-password}
+    volumes:
+      - postgres_data:/var/lib/postgresql
+    networks:
+      - internal_net
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 10s
+
+  migrations:
+    build: .
+    command: alembic upgrade head
+    volumes:
+      - ./alembic/versions:/app/alembic/versions
+    env_file:
+      - .env
+    environment:
+      POSTGRES_HOST: db
+    networks:
+      - internal_net
+    depends_on:
+      db:
+        condition: service_healthy
+
+  api:
+    build: .
+    # TODO: Replace with the API Gateway IP address later
+    command: >
+      uvicorn app.main:app
+      --host 0.0.0.0
+      --port 8000
+      --workers 1
+      --proxy-headers
+      --forwarded-allow-ips='*'
+    init: true
+    restart: unless-stopped
+    stop_grace_period: 30s
+    env_file:
+      - .env
+    environment:
+      POSTGRES_HOST: db
+    # TODO: Remove ports after add API Gateway
+    ports:
+      - "127.0.0.1:8000:8000"
+    expose:
+      - "8000"
+    networks:
+      - internal_net
+      - gateway_net
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health/live', timeout=3)",
+        ]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    depends_on:
+      db:
+        condition: service_healthy
+      migrations:
+        condition: service_completed_successfully
+
+volumes:
+  postgres_data:
+
+networks:
+  internal_net:
+    driver: bridge
+  gateway_net:
+    external: true
