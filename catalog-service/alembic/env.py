@@ -56,6 +56,7 @@ async def run_async_migrations() -> None:
 
     connectable = create_async_engine(
         url=settings.database_url,
+        # Migrations run as a one-off process, so a connection pool is unnecessary.
         poolclass=pool.NullPool,
     )
 
