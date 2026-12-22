@@ -11,14 +11,16 @@ class Settings(BaseSettings):
         extra="ignore",
     )
 
+    # API routing
     api_prefix: str = "/api/v1"
-    debug: bool = False
 
+    # Database connection and SQL query debugging
     postgres_user: str
     postgres_password: str
     postgres_db: str
     postgres_host: str = "localhost"
     postgres_port: int = 5432
+    debug: bool = False
 
     @property
     def database_url(self) -> str:
@@ -30,6 +32,10 @@ class Settings(BaseSettings):
             port=self.postgres_port,
             database=self.postgres_db,
         ).render_as_string(hide_password=False)
+
+    # Application logging
+    log_level: str = "INFO"
+    json_logs: bool = True
 
 
 @lru_cache

@@ -1,3 +1,7 @@
+import logging
+from collections.abc import AsyncGenerator
+from contextlib import asynccontextmanager
+
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 
@@ -5,10 +9,25 @@ from app.api.router import api_router
 from app.api.routers import health
 from app.core.config import get_settings
 from app.core.exceptions import AppError
-
-app = FastAPI()
+from app.core.logging import setup_logging
+from app.middleware.logging import LoggingMiddleware
 
 settings = get_settings()
+
+setup_logging(log_level=settings.log_level, json_logs=settings.json_logs)
+logger = logging.getLogger(__name__)
+
+
+@asynccontextmanager
+async def lifespan(_: FastAPI) -> AsyncGenerator[None]:
+    logger.info("Starting application...")
+    yield
+    logger.info("Shutting down application...")
+
+
+app = FastAPI(lifespan=lifespan)
+
+app.add_middleware(LoggingMiddleware)
 
 
 @app.exception_handler(AppError)
