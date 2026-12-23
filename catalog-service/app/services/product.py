@@ -36,6 +36,7 @@ class ProductService:
             image=data.image,
             category=data.category,
         )
+
         try:
             await self._session.commit()
         except Exception:
