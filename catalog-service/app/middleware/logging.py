@@ -28,8 +28,11 @@ class LoggingMiddleware(BaseHTTPMiddleware):
             response = await call_next(request)
             process_time_ms = round((time.perf_counter() - start_time) * 1000, 2)
 
-            # Keep successful liveness probes out of access logs to reduce noise.
-            if request.url.path != "/health/live" or response.status_code >= 400:
+            # Keep successful health probes out of access logs to reduce noise.
+            if (
+                not request.url.path.startswith("/health/")
+                or response.status_code >= 400
+            ):
                 logger.info(
                     "HTTP request processed",
                     extra={
