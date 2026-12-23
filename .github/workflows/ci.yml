@@ -54,7 +54,7 @@ jobs:
           cache-dependency-glob: uv.lock
 
       - name: Install dependencies
-        run: uv sync --locked --package catalog-service
+        run: uv sync --locked
 
       - name: Lint
         run: |
@@ -62,7 +62,7 @@ jobs:
           uv run ruff format --check catalog-service
 
       - name: Type check
-        run: uv run --package catalog-service mypy catalog-service
+        run: uv run mypy catalog-service
 
   test-catalog:
     needs: changes
@@ -95,7 +95,7 @@ jobs:
           cache-dependency-glob: uv.lock
 
       - name: Install dependencies
-        run: uv sync --locked --package catalog-service
+        run: uv sync --locked
 
       - name: Test
         env:
@@ -105,9 +105,9 @@ jobs:
           POSTGRES_PASSWORD: password
           POSTGRES_DB: catalog
         run: |
-          uv run --package catalog-service alembic -c catalog-service/alembic.ini upgrade head
-          uv run --package catalog-service alembic -c catalog-service/alembic.ini check
-          uv run --package catalog-service pytest catalog-service/tests
+          uv run alembic -c catalog-service/alembic.ini upgrade head
+          uv run alembic -c catalog-service/alembic.ini check
+          uv run pytest catalog-service/tests
 
   docker-catalog:
     needs: changes
