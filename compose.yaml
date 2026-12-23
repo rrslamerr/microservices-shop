@@ -1,6 +1,0 @@
-include:
-  - ./catalog-service/compose.yaml
-
-networks:
-  gateway_net:
-    driver: bridge

@@ -1,5 +1,8 @@
+include:
+  - ./compose.yaml
+
 services:
-  api:
+  catalog-api:
     command:
       - uvicorn
       - app.main:app

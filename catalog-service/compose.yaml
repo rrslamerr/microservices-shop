@@ -1,5 +1,5 @@
 services:
-  db:
+  catalog-db:
     image: postgres:19-alpine
     restart: unless-stopped
     environment:
@@ -7,9 +7,9 @@ services:
       POSTGRES_USER: ${POSTGRES_USER:-user}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-password}
     volumes:
-      - postgres_data:/var/lib/postgresql
+      - catalog_postgres_data:/var/lib/postgresql
     networks:
-      - internal_net
+      - catalog_internal_net
       - gateway_net
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
@@ -18,21 +18,25 @@ services:
       retries: 10
       start_period: 10s
 
-  migrations:
-    build: .
+  catalog-migrations:
+    build:
+      context: ..
+      dockerfile: catalog-service/Dockerfile
     command: alembic upgrade head
     env_file:
       - .env
     environment:
-      POSTGRES_HOST: db
+      POSTGRES_HOST: catalog-db
     networks:
-      - internal_net
+      - catalog_internal_net
     depends_on:
-      db:
+      catalog-db:
         condition: service_healthy
 
-  api:
-    build: .
+  catalog-api:
+    build:
+      context: ..
+      dockerfile: catalog-service/Dockerfile
     # TODO: Replace with the API Gateway IP address later
     command: >
       uvicorn app.main:app
@@ -48,7 +52,7 @@ services:
     env_file:
       - .env
     environment:
-      POSTGRES_HOST: db
+      POSTGRES_HOST: catalog-db
       DEBUG: "false"
       LOG_LEVEL: INFO
     # TODO: Remove ports after add API Gateway
@@ -57,7 +61,7 @@ services:
     expose:
       - "8000"
     networks:
-      - internal_net
+      - catalog_internal_net
       - gateway_net
     healthcheck:
       test:
@@ -72,16 +76,17 @@ services:
       retries: 3
       start_period: 10s
     depends_on:
-      db:
+      catalog-db:
         condition: service_healthy
-      migrations:
+      catalog-migrations:
         condition: service_completed_successfully
 
 volumes:
-  postgres_data:
+  catalog_postgres_data:
 
 networks:
-  internal_net:
+  catalog_internal_net:
     driver: bridge
   gateway_net:
+    name: gateway_net
     external: true

@@ -1,0 +1,4 @@
+networks:
+  gateway_net:
+    name: gateway_net
+    driver: bridge

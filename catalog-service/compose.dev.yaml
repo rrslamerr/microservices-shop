@@ -1,9 +1,12 @@
+include:
+  - ./compose.yaml
+
 services:
-  migrations:
+  catalog-migrations:
     volumes:
       - ./alembic/versions:/app/alembic/versions
 
-  api:
+  catalog-api:
     command:
       - uvicorn
       - app.main:app
