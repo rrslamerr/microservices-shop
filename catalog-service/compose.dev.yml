@@ -1,5 +1,5 @@
 include:
-  - ./compose.yaml
+  - ./compose.yml
 
 services:
   catalog-migrations:

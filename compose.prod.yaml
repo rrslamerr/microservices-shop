@@ -1,3 +1,0 @@
-include:
-  - ./infra/compose.yaml
-  - ./catalog-service/compose.prod.yaml
