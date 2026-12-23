@@ -1,7 +1,0 @@
-# Docker build exclusions
-*
-!pyproject.toml
-!uv.lock
-!app/
-!alembic/
-!alembic.ini

@@ -1,0 +1,10 @@
+# Keep the root workspace metadata and catalog service build inputs.
+*
+!pyproject.toml
+!uv.lock
+!catalog-service/
+catalog-service/*
+!catalog-service/pyproject.toml
+!catalog-service/app/
+!catalog-service/alembic/
+!catalog-service/alembic.ini

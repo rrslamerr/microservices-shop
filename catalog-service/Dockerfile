@@ -13,8 +13,9 @@ ENV UV_COMPILE_BYTECODE=1 \
     UV_PYTHON_DOWNLOADS=0
 
 COPY pyproject.toml uv.lock ./
+COPY catalog-service/pyproject.toml ./catalog-service/pyproject.toml
 RUN --mount=type=cache,target=/root/.cache/uv \
-    uv sync --locked --no-dev --no-install-project
+    uv sync --locked --package catalog-service --no-dev --no-install-project
 
 # --- Runtime stage ---
 FROM python-base AS runtime
@@ -27,9 +28,9 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 RUN useradd --uid 10001 appuser
 
 COPY --from=builder --chown=10001:10001 /app/.venv /app/.venv
-COPY --chown=10001:10001 ./app /app/app
-COPY --chown=10001:10001 ./alembic /app/alembic
-COPY --chown=10001:10001 ./alembic.ini /app/alembic.ini
+COPY --chown=10001:10001 ./catalog-service/app /app/app
+COPY --chown=10001:10001 ./catalog-service/alembic /app/alembic
+COPY --chown=10001:10001 ./catalog-service/alembic.ini /app/alembic.ini
 
 USER 10001:10001
 EXPOSE 8000
