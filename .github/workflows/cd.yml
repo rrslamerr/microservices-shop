@@ -8,6 +8,7 @@ on:
 
 permissions:
   contents: read
+  # passed down to reusable ci.yml
   pull-requests: read
 
 concurrency:
@@ -24,15 +25,16 @@ jobs:
   deploy-catalog:
     needs: ci
     if: ${{ needs.ci.outputs.services != '[]' && contains(fromJSON(needs.ci.outputs.services), 'catalog-service') }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 25
     permissions:
       contents: read
       packages: write
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
 
     steps:
       - uses: actions/checkout@v7
 
+      # GHCR requires lowercase repository names
       - name: Lowercase image name
         run: echo "IMAGE_NAME=$(echo '${{ github.repository }}/catalog-service' | tr '[:upper:]' '[:lower:]')" >> "$GITHUB_ENV"
 
@@ -65,6 +67,7 @@ jobs:
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
+      # smoke test the locally loaded image before pushing
       - name: Smoke test
         run: |
           IMAGE_TAG=$(echo "${{ steps.meta.outputs.tags }}" | head -n1)
@@ -79,6 +82,7 @@ jobs:
               pull_policy: never
           EOF
 
+          # compose expects gateway_net as an external network
           docker network inspect gateway_net >/dev/null 2>&1 || docker network create gateway_net
           cp catalog-service/.env.example catalog-service/.env
           docker compose -f catalog-service/compose.yml -f /tmp/compose.smoke.yml up -d --no-build

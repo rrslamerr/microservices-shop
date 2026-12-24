@@ -20,6 +20,7 @@ permissions:
 
 concurrency:
   group: ci-${{ github.ref }}
+  # never cancel main runs; they feed CD
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 jobs:
@@ -103,10 +104,12 @@ jobs:
         run: |
           uv run alembic -c ${{ matrix.dir }}/alembic.ini upgrade head
           uv run alembic -c ${{ matrix.dir }}/alembic.ini check
+
           uv run pytest ${{ matrix.dir }}/tests
 
   docker:
     needs: changes
+    # validate image on PRs only; CD builds and pushes on main
     if: ${{ github.event_name == 'pull_request' && needs.changes.outputs.services != '[]' }}
     strategy:
       fail-fast: false

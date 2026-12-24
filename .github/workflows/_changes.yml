@@ -34,6 +34,7 @@ jobs:
       - uses: dorny/paths-filter@v4
         id: filter
         with:
+          # shared build inputs trigger every service
           filters: |
             catalog-service:
               - 'catalog-service/**'
@@ -56,6 +57,7 @@ jobs:
 
           echo "services=$services" >> "$GITHUB_OUTPUT"
 
+          # GitHub rejects an empty matrix; noop lets jobs skip via if
           if [ "$services" = "[]" ]; then
             echo 'matrix={"include":[{"service":"noop","dir":"noop"}]}' >> "$GITHUB_OUTPUT"
           else
