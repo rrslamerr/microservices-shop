@@ -4,42 +4,37 @@ on:
   push:
     branches:
       - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pull-requests: read
+
+concurrency:
+  group: cd-${{ github.ref }}
+  cancel-in-progress: false
 
 env:
   REGISTRY: ghcr.io
-  IMAGE_NAME: ${{ github.repository }}/catalog-service
 
 jobs:
-  changes:
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    outputs:
-      catalog: ${{ steps.filter.outputs.catalog }}
-    steps:
-      - uses: actions/checkout@v4
-      - uses: dorny/paths-filter@v3
-        id: filter
-        with:
-          # Trigger on service, root lockfile, or dockerignore changes
-          filters: |
-            catalog:
-              - 'catalog-service/**'
-              - '!catalog-service/**/*.md'
-              - '!catalog-service/compose.dev.yml'
-              - 'pyproject.toml'
-              - 'uv.lock'
-              - '.dockerignore'
+  ci:
+    uses: ./.github/workflows/ci.yml
+
   deploy-catalog:
-    needs: changes
-    if: ${{ needs.changes.outputs.catalog == 'true' }}
+    needs: ci
+    if: ${{ needs.ci.outputs.services != '[]' && contains(fromJSON(needs.ci.outputs.services), 'catalog-service') }}
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 25
     permissions:
       contents: read
       packages: write
 
     steps:
       - uses: actions/checkout@v4
+
+      - name: Lowercase image name
+        run: echo "IMAGE_NAME=$(echo '${{ github.repository }}/catalog-service' | tr '[:upper:]' '[:lower:]')" >> "$GITHUB_ENV"
 
       - uses: docker/setup-buildx-action@v3
 
@@ -56,22 +51,49 @@ jobs:
         with:
           images: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}
           tags: |
-            type=sha,prefix=sha-
+            type=sha
             type=raw,value=latest
 
-      - name: Build and push
+      - name: Build locally
         uses: docker/build-push-action@v6
         with:
           context: .
           file: catalog-service/Dockerfile
-          push: true
+          load: true
+          push: false
           tags: ${{ steps.meta.outputs.tags }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
       - name: Smoke test
         run: |
-          docker network create gateway_net
+          IMAGE_TAG=$(echo "${{ steps.meta.outputs.tags }}" | head -n1)
+
+          cat > /tmp/compose.smoke.yml <<EOF
+          services:
+            catalog-migrations:
+              image: $IMAGE_TAG
+              pull_policy: never
+            catalog-api:
+              image: $IMAGE_TAG
+              pull_policy: never
+          EOF
+
+          docker network inspect gateway_net >/dev/null 2>&1 || docker network create gateway_net
           cp catalog-service/.env.example catalog-service/.env
-          docker compose -f catalog-service/compose.yml up -d --build --wait
-          curl --fail http://127.0.0.1:8000/health/live
+          docker compose -f catalog-service/compose.yml -f /tmp/compose.smoke.yml up -d --no-build
+
+          for i in $(seq 1 30); do
+            if curl --fail --silent http://127.0.0.1:8000/health/ready; then
+              exit 0
+            fi
+            sleep 2
+          done
+          docker compose -f catalog-service/compose.yml -f /tmp/compose.smoke.yml logs
+          exit 1
+
+      - name: Push
+        run: |
+          echo "${{ steps.meta.outputs.tags }}" | while read -r tag; do
+            docker push "$tag"
+          done

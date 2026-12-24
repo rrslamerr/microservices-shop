@@ -3,7 +3,7 @@ services:
     image: postgres:19-alpine
     restart: unless-stopped
     environment:
-      POSTGRES_DB: ${POSTGRES_DB:-catalog}
+      POSTGRES_DB: ${POSTGRES_DB:-catalog-service}
       POSTGRES_USER: ${POSTGRES_USER:-user}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-password}
     volumes:

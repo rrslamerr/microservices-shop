@@ -4,12 +4,19 @@ on:
   pull_request:
     branches:
       - main
-  push:
-    branches:
-      - main
+  workflow_dispatch:
+  workflow_call:
+    outputs:
+      services:
+        description: JSON array of changed services
+        value: ${{ jobs.changes.outputs.services }}
+      matrix:
+        description: JSON matrix for strategy
+        value: ${{ jobs.changes.outputs.matrix }}
 
 permissions:
   contents: read
+  pull-requests: read
 
 concurrency:
   group: ci-${{ github.ref }}
@@ -17,30 +24,16 @@ concurrency:
 
 jobs:
   changes:
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    outputs:
-      catalog: ${{ steps.filter.outputs.catalog }}
+    uses: ./.github/workflows/_changes.yml
+    with:
+      force: ${{ github.event_name == 'workflow_dispatch' }}
 
-    steps:
-      - uses: actions/checkout@v4
-
-      - uses: dorny/paths-filter@v3
-        id: filter
-        with:
-          # Trigger on service, root lockfile, or dockerignore changes
-          filters: |
-            catalog:
-              - 'catalog-service/**'
-              - '!catalog-service/**/*.md'
-              - '!catalog-service/compose.dev.yml'
-              - 'pyproject.toml'
-              - 'uv.lock'
-              - '.dockerignore'
-
-  lint-catalog:
+  lint:
     needs: changes
-    if: ${{ needs.changes.outputs.catalog == 'true' }}
+    if: ${{ needs.changes.outputs.services != '[]' }}
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.changes.outputs.matrix) }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
 
@@ -58,15 +51,18 @@ jobs:
 
       - name: Lint
         run: |
-          uv run ruff check catalog-service
-          uv run ruff format --check catalog-service
+          uv run ruff check ${{ matrix.dir }}
+          uv run ruff format --check ${{ matrix.dir }}
 
       - name: Type check
-        run: uv run mypy catalog-service
+        run: uv run mypy ${{ matrix.dir }}
 
-  test-catalog:
+  test:
     needs: changes
-    if: ${{ needs.changes.outputs.catalog == 'true' }}
+    if: ${{ needs.changes.outputs.services != '[]' }}
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.changes.outputs.matrix) }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
 
@@ -76,7 +72,7 @@ jobs:
         env:
           POSTGRES_USER: user
           POSTGRES_PASSWORD: password
-          POSTGRES_DB: catalog
+          POSTGRES_DB: ${{ matrix.service }}
         ports:
           - 5432:5432
         options: >-
@@ -103,15 +99,18 @@ jobs:
           POSTGRES_PORT: 5432
           POSTGRES_USER: user
           POSTGRES_PASSWORD: password
-          POSTGRES_DB: catalog
+          POSTGRES_DB: ${{ matrix.service }}
         run: |
-          uv run alembic -c catalog-service/alembic.ini upgrade head
-          uv run alembic -c catalog-service/alembic.ini check
-          uv run pytest catalog-service/tests
+          uv run alembic -c ${{ matrix.dir }}/alembic.ini upgrade head
+          uv run alembic -c ${{ matrix.dir }}/alembic.ini check
+          uv run pytest ${{ matrix.dir }}/tests
 
-  docker-catalog:
+  docker:
     needs: changes
-    if: ${{ needs.changes.outputs.catalog == 'true' }}
+    if: ${{ github.event_name == 'pull_request' && needs.changes.outputs.services != '[]' }}
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.changes.outputs.matrix) }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
 
@@ -120,12 +119,11 @@ jobs:
 
       - uses: docker/setup-buildx-action@v3
 
-      # Verify Dockerfile and production-only dependencies without pushing
       - name: Build app
         uses: docker/build-push-action@v6
         with:
           context: .
-          file: catalog-service/Dockerfile
+          file: ${{ matrix.dir }}/Dockerfile
           push: false
           cache-from: type=gha
           cache-to: type=gha,mode=max

@@ -1,0 +1,63 @@
+name: Changes
+
+on:
+  workflow_call:
+    inputs:
+      force:
+        description: Run all services
+        required: false
+        type: boolean
+        default: false
+    outputs:
+      services:
+        description: JSON array of changed services
+        value: ${{ jobs.changes.outputs.services }}
+      matrix:
+        description: JSON matrix for strategy
+        value: ${{ jobs.changes.outputs.matrix }}
+
+permissions:
+  contents: read
+  pull-requests: read
+
+jobs:
+  changes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      services: ${{ steps.modify.outputs.services }}
+      matrix: ${{ steps.modify.outputs.matrix }}
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dorny/paths-filter@v3
+        id: filter
+        with:
+          filters: |
+            catalog-service:
+              - 'catalog-service/**'
+              - '!catalog-service/**/*.md'
+              - '!catalog-service/compose.dev.yml'
+              - 'pyproject.toml'
+              - 'uv.lock'
+              - '.dockerignore'
+              - '.github/workflows/**'
+
+      - id: modify
+        env:
+          FORCE: ${{ inputs.force }}
+          CHANGED: ${{ steps.filter.outputs.changes }}
+        run: |
+          services="$CHANGED"
+          if [ "$FORCE" = "true" ]; then
+            services='["catalog-service"]' # shortcut: keep in sync with filters above
+          fi
+
+          echo "services=$services" >> "$GITHUB_OUTPUT"
+
+          if [ "$services" = "[]" ]; then
+            echo 'matrix={"include":[{"service":"noop","dir":"noop"}]}' >> "$GITHUB_OUTPUT"
+          else
+            echo "matrix={\"include\":$(echo "$services" | jq -c 'map({service: ., dir: .})')}" >> "$GITHUB_OUTPUT"
+          fi
