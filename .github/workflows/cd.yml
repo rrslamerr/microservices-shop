@@ -82,10 +82,10 @@ jobs:
               pull_policy: never
           EOF
 
-          # compose expects gateway_net as an external network
-          docker network inspect gateway_net >/dev/null 2>&1 || docker network create gateway_net
+          # infra provides gateway_net, like the root compose files;
+          # catalog-service goes first so compose loads .env from that directory
           cp catalog-service/.env.example catalog-service/.env
-          docker compose -f catalog-service/compose.yml -f /tmp/compose.smoke.yml up -d --no-build
+          docker compose -f catalog-service/compose.yml -f infra/compose.yml -f /tmp/compose.smoke.yml up -d --no-build
 
           for i in $(seq 1 30); do
             if curl --fail --silent http://127.0.0.1:8000/health/ready; then
@@ -93,7 +93,7 @@ jobs:
             fi
             sleep 2
           done
-          docker compose -f catalog-service/compose.yml -f /tmp/compose.smoke.yml logs
+          docker compose -f catalog-service/compose.yml -f infra/compose.yml -f /tmp/compose.smoke.yml logs
           exit 1
 
       - name: Push
