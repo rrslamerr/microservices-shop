@@ -1,31 +1,43 @@
+x-app-build: &app-build
+  # Root context: the Dockerfile needs uv.lock and the workspace pyproject.
+  context: ..
+  dockerfile: catalog-service/Dockerfile
+
+x-logging: &default-logging
+  # Keep logs bounded so a noisy service can't fill the host disk.
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
 services:
   catalog-db:
     image: postgres:19-alpine
     restart: unless-stopped
-    environment:
-      POSTGRES_DB: ${POSTGRES_DB:-catalog-service}
-      POSTGRES_USER: ${POSTGRES_USER:-user}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-password}
+    logging: *default-logging
+    env_file:
+      - .env
     volumes:
       - catalog_postgres_data:/var/lib/postgresql
     networks:
+      # DB stays off gateway_net — no direct route from the gateway.
       - catalog_internal_net
-      - gateway_net
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      test:
+        - CMD-SHELL
+        - pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}
       interval: 5s
       timeout: 3s
       retries: 10
       start_period: 10s
 
   catalog-migrations:
-    build:
-      context: ..
-      dockerfile: catalog-service/Dockerfile
+    build: *app-build
     command: alembic upgrade head
     env_file:
       - .env
     environment:
+      # .env has localhost for the host-run app; in Compose use the service name.
       POSTGRES_HOST: catalog-db
     networks:
       - catalog_internal_net
@@ -34,9 +46,7 @@ services:
         condition: service_healthy
 
   catalog-api:
-    build:
-      context: ..
-      dockerfile: catalog-service/Dockerfile
+    build: *app-build
     # TODO: Replace with the API Gateway IP address later
     command: >
       uvicorn app.main:app
@@ -49,10 +59,13 @@ services:
     init: true
     restart: unless-stopped
     stop_grace_period: 30s
+    logging: *default-logging
     env_file:
       - .env
     environment:
+      # .env has localhost for the host-run app; in Compose use the service name.
       POSTGRES_HOST: catalog-db
+      # Safe defaults; compose.dev.yml overrides them for local dev.
       DEBUG: "false"
       LOG_LEVEL: INFO
     # TODO: Remove ports after add API Gateway
@@ -65,12 +78,11 @@ services:
       - gateway_net
     healthcheck:
       test:
-        [
-          "CMD",
-          "python",
-          "-c",
-          "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health/live', timeout=3)",
-        ]
+        # The slim image has no curl; stdlib is enough.
+        - CMD
+        - python
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health/live', timeout=3)"
       interval: 15s
       timeout: 5s
       retries: 3
@@ -87,6 +99,3 @@ volumes:
 networks:
   catalog_internal_net:
     driver: bridge
-  gateway_net:
-    name: gateway_net
-    external: true

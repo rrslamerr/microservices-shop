@@ -2,19 +2,18 @@ include:
   - ./compose.yml
 
 services:
+  # Hardening: read-only rootfs, no capabilities, /tmp in memory.
   catalog-api:
-    command:
-      - uvicorn
-      - app.main:app
-      - --host
-      - 0.0.0.0
-      - --port
-      - "8000"
-      - --workers
-      - "1"
-      - --no-access-log
-      - --proxy-headers
-      - --forwarded-allow-ips=*
-    environment:
-      DEBUG: "false"
-      LOG_LEVEL: INFO
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - "no-new-privileges:true"
+    deploy:
+      resources:
+        limits:
+          # Starting point; tune from observed usage.
+          cpus: "0.5"
+          memory: 512M

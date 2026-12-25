@@ -1,3 +1,4 @@
+# Shared gateway network; declared once here and referenced by services.
 networks:
   gateway_net:
     name: gateway_net

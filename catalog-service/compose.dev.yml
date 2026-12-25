@@ -3,23 +3,22 @@ include:
 
 services:
   catalog-migrations:
+    # Live code so autogenerate sees current models without a rebuild.
     volumes:
-      - ./alembic/versions:/app/alembic/versions
+      - ./app:/app/app
+      - ./alembic:/app/alembic
+      - ./alembic.ini:/app/alembic.ini:ro
 
   catalog-api:
-    command:
-      - uvicorn
-      - app.main:app
-      - --host
-      - 0.0.0.0
-      - --port
-      - "8000"
-      - --reload
-      - --reload-dir
-      - /app/app
-      - --no-access-log
-      - --proxy-headers
-      - --forwarded-allow-ips=*
+    command: >
+      uvicorn app.main:app
+      --host 0.0.0.0
+      --port 8000
+      --reload
+      --reload-dir /app/app
+      --no-access-log
+      --proxy-headers
+      --forwarded-allow-ips='*'
     environment:
       DEBUG: "true"
       LOG_LEVEL: DEBUG
