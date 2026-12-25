@@ -8,96 +8,26 @@ on:
 
 permissions:
   contents: read
-  # passed down to reusable ci.yml
+  # required by reusable ci.yml
   pull-requests: read
 
 concurrency:
   group: cd-${{ github.ref }}
   cancel-in-progress: false
 
-env:
-  REGISTRY: ghcr.io
-
 jobs:
   ci:
     uses: ./.github/workflows/ci.yml
 
-  deploy-catalog:
+  deploy:
     needs: ci
-    if: ${{ needs.ci.outputs.services != '[]' && contains(fromJSON(needs.ci.outputs.services), 'catalog-service') }}
+    if: ${{ needs.ci.outputs.services != '[]' }}
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.ci.outputs.matrix) }}
+    uses: ./.github/workflows/_deploy.yml
+    with:
+      service: ${{ matrix.service }}
     permissions:
       contents: read
       packages: write
-    runs-on: ubuntu-latest
-    timeout-minutes: 25
-
-    steps:
-      - uses: actions/checkout@v7
-
-      # GHCR requires lowercase repository names
-      - name: Lowercase image name
-        run: echo "IMAGE_NAME=$(echo '${{ github.repository }}/catalog-service' | tr '[:upper:]' '[:lower:]')" >> "$GITHUB_ENV"
-
-      - uses: docker/setup-buildx-action@v4
-
-      - name: Login to GHCR
-        uses: docker/login-action@v4
-        with:
-          registry: ${{ env.REGISTRY }}
-          username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
-
-      - name: Docker metadata
-        id: meta
-        uses: docker/metadata-action@v6
-        with:
-          images: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}
-          tags: |
-            type=sha
-            type=raw,value=latest
-
-      - name: Build locally
-        uses: docker/build-push-action@v7
-        with:
-          context: .
-          file: catalog-service/Dockerfile
-          load: true
-          push: false
-          tags: ${{ steps.meta.outputs.tags }}
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
-
-      # smoke test the locally loaded image before pushing
-      - name: Smoke test
-        run: |
-          IMAGE_TAG=$(echo "${{ steps.meta.outputs.tags }}" | head -n1)
-
-          cat > /tmp/compose.smoke.yml <<EOF
-          services:
-            catalog-migrations:
-              image: $IMAGE_TAG
-              pull_policy: never
-            catalog-api:
-              image: $IMAGE_TAG
-              pull_policy: never
-          EOF
-
-          # infra provides gateway_net, like the root compose files;
-          # catalog-service goes first so compose loads .env from that directory
-          cp catalog-service/.env.example catalog-service/.env
-          docker compose -f catalog-service/compose.yml -f infra/compose.yml -f /tmp/compose.smoke.yml up -d --no-build
-
-          for i in $(seq 1 30); do
-            if curl --fail --silent http://127.0.0.1:8000/health/ready; then
-              exit 0
-            fi
-            sleep 2
-          done
-          docker compose -f catalog-service/compose.yml -f infra/compose.yml -f /tmp/compose.smoke.yml logs
-          exit 1
-
-      - name: Push
-        run: |
-          echo "${{ steps.meta.outputs.tags }}" | while read -r tag; do
-            docker push "$tag"
-          done
