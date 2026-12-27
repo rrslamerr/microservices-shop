@@ -10,6 +10,7 @@ from app.api.routers import health
 from app.core.config import get_settings
 from app.core.exceptions import AppError
 from app.core.logging import setup_logging
+from app.db.database import engine
 from app.middleware.logging import LoggingMiddleware
 
 settings = get_settings()
@@ -22,6 +23,7 @@ logger = logging.getLogger(__name__)
 async def lifespan(_: FastAPI) -> AsyncGenerator[None]:
     logger.info("Starting application...")
     yield
+    await engine.dispose()
     logger.info("Shutting down application...")
 
 
