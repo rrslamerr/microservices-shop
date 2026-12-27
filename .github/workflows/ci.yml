@@ -105,7 +105,13 @@ jobs:
           uv run alembic -c ${{ matrix.dir }}/alembic.ini upgrade head
           uv run alembic -c ${{ matrix.dir }}/alembic.ini check
 
-          uv run pytest ${{ matrix.dir }}/tests
+          uv run pytest ${{ matrix.dir }}/tests -o pythonpath=${{ matrix.dir }} --cov=${{ matrix.dir }}/app --cov-report=xml
+
+      - uses: actions/upload-artifact@v7
+        if: always() && hashFiles('coverage.xml') != ''
+        with:
+          name: coverage-${{ matrix.service }}
+          path: coverage.xml
 
   docker:
     needs: changes

@@ -3,9 +3,12 @@ members = ["catalog-service"]
 
 [dependency-groups]
 dev = [
+    "httpx>=0.29,<0.30",
     "mypy>=2.5,<2.6",
     "pre-commit>=4.7,<4.8",
     "pytest>=9.2,<9.3",
+    "pytest-asyncio>=1.5,<1.6",
+    "pytest-cov>=7.1,<7.2",
     "ruff>=0.17,<0.18",
 ]
 
@@ -15,6 +18,9 @@ target-version = "py315"
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B", "SIM", "ASYNC", "FAST", "S", "RUF"]
+
+[tool.ruff.lint.per-file-ignores]
+"catalog-service/tests/**" = ["S101"]
 
 [tool.mypy]
 plugins = ["pydantic.mypy"]
@@ -26,3 +32,17 @@ warn_unused_configs = true
 init_typed = true
 init_forbid_extra = true
 warn_required_dynamic_aliases = true
+
+[tool.pytest.ini_options]
+asyncio_mode = "strict"
+asyncio_default_fixture_loop_scope = "function"
+testpaths = ["catalog-service/tests"]
+pythonpath = ["catalog-service"]
+addopts = "--cov=catalog-service/app --cov-report=term-missing"
+
+[tool.coverage.run]
+branch = true
+
+[tool.coverage.report]
+fail_under = 75
+exclude_also = ["if TYPE_CHECKING:", "@(abc\\.)?abstractmethod"]

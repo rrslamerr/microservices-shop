@@ -15,7 +15,14 @@ repos:
 
       - id: mypy
         name: mypy
-        entry: uv run mypy --config-file pyproject.toml catalog-service
+        entry: uv run mypy .
         language: system
-        types: [python]
+        files: ^(pyproject\.toml|uv\.lock|.*\.py)$
+        pass_filenames: false
+
+      - id: pytest
+        name: pytest
+        entry: uv run pytest
+        language: system
+        files: ^(pyproject\.toml|uv\.lock|.*\.py)$
         pass_filenames: false
