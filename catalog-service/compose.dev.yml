@@ -2,6 +2,11 @@ include:
   - ./compose.yml
 
 services:
+  catalog-db:
+    # Host access for host-run pytest; matches POSTGRES_PORT in .env.
+    ports:
+      - "127.0.0.1:15432:5432"
+
   catalog-migrations:
     # Live code so autogenerate sees current models without a rebuild.
     volumes:

@@ -39,6 +39,7 @@ services:
     environment:
       # .env has localhost for the host-run app; in Compose use the service name.
       POSTGRES_HOST: catalog-db
+      POSTGRES_PORT: "5432"
     networks:
       - catalog_internal_net
     depends_on:
@@ -65,6 +66,7 @@ services:
     environment:
       # .env has localhost for the host-run app; in Compose use the service name.
       POSTGRES_HOST: catalog-db
+      POSTGRES_PORT: "5432"
       # Safe defaults; compose.dev.yml overrides them for local dev.
       DEBUG: "false"
       LOG_LEVEL: INFO
