@@ -1,8 +1,9 @@
 from typing import cast
 
 import pytest
-from app.repositories.health import HealthRepository
 from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.repositories.health import HealthRepository
 
 
 class BrokenSession:

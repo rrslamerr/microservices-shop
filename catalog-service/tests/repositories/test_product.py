@@ -1,9 +1,10 @@
 from uuid import uuid4
 
 import pytest
+from sqlalchemy.ext.asyncio import AsyncSession
+
 from app.models.product import Product
 from app.repositories.product import ProductRepository
-from sqlalchemy.ext.asyncio import AsyncSession
 
 
 def make_product(name: str, price: int = 100) -> Product:
@@ -22,6 +23,7 @@ async def test_get_all_orders_by_name_and_paginates(
 ) -> None:
     db_session.add_all([make_product("B"), make_product("A"), make_product("C")])
     await db_session.flush()
+
     repository = ProductRepository(db_session)
 
     first_page = await repository.get_all(offset=0, limit=1)
