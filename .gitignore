@@ -21,4 +21,5 @@ htmlcov/
 
 # Editors / OS
 .idea/
+.vscode/
 .DS_Store
