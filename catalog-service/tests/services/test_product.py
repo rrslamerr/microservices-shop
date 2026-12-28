@@ -100,6 +100,27 @@ async def test_get_all_translates_page_to_offset(
 
 
 @pytest.mark.asyncio
+async def test_get_all_returns_dtos_with_empty_description() -> None:
+    products = [
+        Product(
+            id=uuid4(),
+            name="Mug",
+            description=None,
+            price=500,
+            image="mug.png",
+            category="kitchen",
+        )
+        for _ in range(3)
+    ]
+
+    service, _ = make_service(FakeRepository(products))
+
+    dtos = await service.get_all()
+
+    assert [p.description for p in dtos] == [""] * 3
+
+
+@pytest.mark.asyncio
 async def test_get_by_id_returns_dto_with_empty_description() -> None:
     product = Product(
         id=uuid4(),
@@ -149,7 +170,7 @@ async def test_create_passes_fields_normalizes_description_and_commits() -> None
         "category": "kitchen",
     }
     assert session.commits == 1
-    assert len(session.refreshed) > 0
+    assert len(session.refreshed) == 1
     assert dto.id == session.refreshed[0].id
     assert dto.description == ""
 

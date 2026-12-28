@@ -14,11 +14,11 @@ class FakeHealthRepository:
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize(("ok", "excepted"), [(True, True), (False, False)])
+@pytest.mark.parametrize(("ok", "expected"), [(True, True), (False, False)])
 async def test_check_readiness_returns_repository_result(
-    ok: bool, excepted: bool
+    ok: bool, expected: bool
 ) -> None:
     repository = cast(HealthRepository, FakeHealthRepository(ok))
     service = HealthService(repository)
 
-    assert await service.check_readiness() is excepted
+    assert await service.check_readiness() is expected
