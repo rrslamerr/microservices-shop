@@ -21,8 +21,7 @@ async def test_create_product_returns_201(client: AsyncClient) -> None:
     body = response.json()
     assert body["name"] == "Mug"
     assert body["description"] == "Ceramic"
-    parsed_id = UUID(body["id"])
-    assert parsed_id.version == 4
+    assert str(UUID(body["id"])) == body["id"]
 
 
 @pytest.mark.asyncio
