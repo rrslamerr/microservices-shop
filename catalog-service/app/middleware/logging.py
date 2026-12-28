@@ -2,10 +2,11 @@ import logging
 import time
 import uuid
 
-from app.core.context import request_id_var
 from fastapi import Request
 from starlette.middleware.base import BaseHTTPMiddleware, RequestResponseEndpoint
 from starlette.responses import Response
+
+from app.core.context import request_id_var
 
 logger = logging.getLogger("app.access")
 

@@ -1,6 +1,7 @@
 from typing import cast
 
 import pytest
+
 from app.repositories.health import HealthRepository
 from app.services.health import HealthService
 
@@ -14,11 +15,9 @@ class FakeHealthRepository:
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize(("ok", "excepted"), [(True, True), (False, False)])
-async def test_check_readiness_returns_repository_result(
-    ok: bool, excepted: bool
-) -> None:
+@pytest.mark.parametrize("ok", [True, False])
+async def test_check_readiness_returns_repository_result(ok: bool) -> None:
     repository = cast(HealthRepository, FakeHealthRepository(ok))
     service = HealthService(repository)
 
-    assert await service.check_readiness() is excepted
+    assert await service.check_readiness() is ok

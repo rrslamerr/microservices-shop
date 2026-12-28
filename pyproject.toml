@@ -19,6 +19,9 @@ target-version = "py315"
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B", "SIM", "ASYNC", "FAST", "S", "RUF"]
 
+[tool.ruff.lint.isort]
+known-first-party = ["app"]
+
 [tool.ruff.lint.per-file-ignores]
 "catalog-service/tests/**" = ["S101"]
 
@@ -33,9 +36,13 @@ init_typed = true
 init_forbid_extra = true
 warn_required_dynamic_aliases = true
 
+[tool.pyright]
+extraPaths = ["catalog-service"]
+
 [tool.pytest.ini_options]
 asyncio_mode = "strict"
 asyncio_default_fixture_loop_scope = "function"
+asyncio_default_test_loop_scope = "function"
 testpaths = ["catalog-service/tests"]
 pythonpath = ["catalog-service"]
 addopts = "--cov=catalog-service/app --cov-report=term-missing"
@@ -44,5 +51,5 @@ addopts = "--cov=catalog-service/app --cov-report=term-missing"
 branch = true
 
 [tool.coverage.report]
-fail_under = 75
+fail_under = 80
 exclude_also = ["if TYPE_CHECKING:", "@(abc\\.)?abstractmethod"]

@@ -1,15 +1,16 @@
-from typing import cast
+from typing import Any, cast
 from uuid import UUID, uuid4
 
 import pytest
+from sqlalchemy.ext.asyncio import AsyncSession
+
 from app.core.exceptions import ProductNotFoundError
 from app.dto.product import ProductCreateDTO
 from app.models.product import Product
 from app.services.product import ProductService
-from sqlalchemy.ext.asyncio import AsyncSession
 
 
-class FakeRepository:
+class FakeProductRepository:
     def __init__(self, products: list[Product] | None = None) -> None:
         self.products = products or []
         self.offset: int | None = None
@@ -71,8 +72,31 @@ class FakeSession:
         self.refreshed.append(instance)
 
 
+def make_product(**overrides: Any) -> Product:
+    fields: dict[str, Any] = {
+        "id": uuid4(),
+        "name": "Mug",
+        "description": None,
+        "price": 500,
+        "image": "mug.png",
+        "category": "kitchen",
+    }
+    return Product(**(fields | overrides))
+
+
+def make_create_dto(**overrides: Any) -> ProductCreateDTO:
+    fields: dict[str, Any] = {
+        "name": "Mug",
+        "description": "Ceramic",
+        "price": 500,
+        "image": "mug.png",
+        "category": "kitchen",
+    }
+    return ProductCreateDTO(**(fields | overrides))
+
+
 def make_service(
-    repository: FakeRepository, *, fail_commit: bool = False
+    repository: FakeProductRepository, *, fail_commit: bool = False
 ) -> tuple[ProductService, FakeSession]:
     session = FakeSession(fail_commit=fail_commit)
     service = ProductService(
@@ -90,7 +114,7 @@ def make_service(
 async def test_get_all_translates_page_to_offset(
     page: int, page_size: int, offset: int
 ) -> None:
-    repository = FakeRepository()
+    repository = FakeProductRepository()
     service, _ = make_service(repository)
 
     await service.get_all(page=page, page_size=page_size)
@@ -100,16 +124,18 @@ async def test_get_all_translates_page_to_offset(
 
 
 @pytest.mark.asyncio
+async def test_get_all_returns_dtos_with_empty_description() -> None:
+    service, _ = make_service(FakeProductRepository([make_product() for _ in range(3)]))
+
+    dtos = await service.get_all()
+
+    assert [p.description for p in dtos] == [""] * 3
+
+
+@pytest.mark.asyncio
 async def test_get_by_id_returns_dto_with_empty_description() -> None:
-    product = Product(
-        id=uuid4(),
-        name="Mug",
-        description=None,
-        price=500,
-        image="mug.png",
-        category="kitchen",
-    )
-    service, _ = make_service(FakeRepository([product]))
+    product = make_product()
+    service, _ = make_service(FakeProductRepository([product]))
 
     dto = await service.get_by_id(product.id)
 
@@ -120,7 +146,7 @@ async def test_get_by_id_returns_dto_with_empty_description() -> None:
 @pytest.mark.asyncio
 async def test_get_by_id_raises_not_found() -> None:
     product_id = uuid4()
-    service, _ = make_service(FakeRepository())
+    service, _ = make_service(FakeProductRepository())
 
     with pytest.raises(ProductNotFoundError):
         await service.get_by_id(product_id)
@@ -128,18 +154,10 @@ async def test_get_by_id_raises_not_found() -> None:
 
 @pytest.mark.asyncio
 async def test_create_passes_fields_normalizes_description_and_commits() -> None:
-    repository = FakeRepository()
+    repository = FakeProductRepository()
     service, session = make_service(repository)
 
-    dto = await service.create(
-        ProductCreateDTO(
-            name="Mug",
-            description=None,
-            price=500,
-            image="mug.png",
-            category="kitchen",
-        )
-    )
+    dto = await service.create(make_create_dto(description=None))
 
     assert repository.created == {
         "name": "Mug",
@@ -149,26 +167,18 @@ async def test_create_passes_fields_normalizes_description_and_commits() -> None
         "category": "kitchen",
     }
     assert session.commits == 1
-    assert len(session.refreshed) > 0
+    assert len(session.refreshed) == 1
     assert dto.id == session.refreshed[0].id
     assert dto.description == ""
 
 
 @pytest.mark.asyncio
 async def test_create_rolls_back_when_commit_fails() -> None:
-    repository = FakeRepository()
+    repository = FakeProductRepository()
     service, session = make_service(repository, fail_commit=True)
 
     with pytest.raises(RuntimeError, match="commit failed"):
-        await service.create(
-            ProductCreateDTO(
-                name="Mug",
-                description="Ceramic",
-                price=500,
-                image="mug.png",
-                category="kitchen",
-            )
-        )
+        await service.create(make_create_dto())
 
     assert session.rollbacks == 1
     assert session.commits == 0
