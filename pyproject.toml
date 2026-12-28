@@ -19,6 +19,9 @@ target-version = "py315"
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B", "SIM", "ASYNC", "FAST", "S", "RUF"]
 
+[tool.ruff.lint.isort]
+known-first-party = ["app"]
+
 [tool.ruff.lint.per-file-ignores]
 "catalog-service/tests/**" = ["S101"]
 
