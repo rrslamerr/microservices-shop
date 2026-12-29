@@ -18,12 +18,14 @@ async def get_product(product_id: UUID, service: ProductServiceDep) -> ProductDT
 @router.get("", response_model=list[ProductResponse])
 async def get_products(
     service: ProductServiceDep,
-    page: Annotated[int, Query(ge=1)] = 1,
+    # Cap page so OFFSET cannot overflow PostgreSQL bigint.
+    page: Annotated[int, Query(ge=1, le=1_000_000)] = 1,
     page_size: Annotated[int, Query(ge=1, le=100)] = 100,
 ) -> list[ProductDTO]:
     return await service.get_all(page=page, page_size=page_size)
 
 
+# TODO: Require auth (API Gateway) before exposing this route.
 @router.post(
     "",
     response_model=ProductResponse,

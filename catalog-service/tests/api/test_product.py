@@ -73,8 +73,14 @@ async def test_list_products_returns_sorted_page(client: AsyncClient) -> None:
     [
         {"price": 0},
         {"price": -1},
+        {"price": 2_147_483_648},
         {"name": ""},
         {"name": "x" * 256},
+        {"description": "x" * 5001},
+        {"image": ""},
+        {"image": "x" * 2049},
+        {"category": ""},
+        {"category": "x" * 129},
     ],
 )
 async def test_create_product_rejects_invalid_fields(
@@ -83,6 +89,22 @@ async def test_create_product_rejects_invalid_fields(
     response = await client.post("/api/v1/products", json={**PAYLOAD, **overrides})
 
     assert response.status_code == 422
+
+
+@pytest.mark.asyncio
+async def test_create_product_accepts_max_field_lengths(client: AsyncClient) -> None:
+    payload = {
+        **PAYLOAD,
+        "name": "x" * 255,
+        "description": "x" * 5000,
+        "price": 2_147_483_647,
+        "image": "x" * 2048,
+        "category": "x" * 128,
+    }
+
+    response = await client.post("/api/v1/products", json=payload)
+
+    assert response.status_code == 201
 
 
 @pytest.mark.asyncio
@@ -99,6 +121,7 @@ async def test_create_product_requires_description_key(client: AsyncClient) -> N
     "params",
     [
         {"page": 0},
+        {"page": 1_000_001},
         {"page_size": 0},
         {"page_size": 101},
     ],
