@@ -45,7 +45,6 @@ class ProductService:
         except Exception:
             await self._session.rollback()
             raise
-        await self._session.refresh(product)
 
         logger.info(
             "Product created",

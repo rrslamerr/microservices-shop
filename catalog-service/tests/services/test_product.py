@@ -59,7 +59,6 @@ class FakeSession:
         self.fail_commit = fail_commit
         self.commits = 0
         self.rollbacks = 0
-        self.refreshed: list[Product] = []
 
     async def commit(self) -> None:
         if self.fail_commit:
@@ -68,9 +67,6 @@ class FakeSession:
 
     async def rollback(self) -> None:
         self.rollbacks += 1
-
-    async def refresh(self, instance: Product) -> None:
-        self.refreshed.append(instance)
 
 
 def make_product(**overrides: Any) -> Product:
@@ -168,8 +164,7 @@ async def test_create_passes_fields_normalizes_description_and_commits() -> None
         "category": "kitchen",
     }
     assert session.commits == 1
-    assert len(session.refreshed) == 1
-    assert dto.id == session.refreshed[0].id
+    assert dto.id == repository.products[0].id
     assert dto.description == ""
 
 
@@ -183,7 +178,6 @@ async def test_create_rolls_back_when_commit_fails() -> None:
 
     assert session.rollbacks == 1
     assert session.commits == 0
-    assert session.refreshed == []
 
 
 @pytest.mark.asyncio
