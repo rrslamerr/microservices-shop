@@ -2,7 +2,7 @@ from fastapi import APIRouter, HTTPException, status
 
 from app.api.dependencies.health import HealthServiceDep
 
-router = APIRouter(prefix="/health", tags=["Health"], include_in_schema=False)
+router = APIRouter(prefix="/health", tags=["health"], include_in_schema=False)
 
 
 @router.get("/live")

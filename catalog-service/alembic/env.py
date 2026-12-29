@@ -2,7 +2,7 @@ import asyncio
 from logging.config import fileConfig
 
 from alembic import context
-from sqlalchemy import pool
+from sqlalchemy import NullPool
 from sqlalchemy.engine import Connection
 from sqlalchemy.ext.asyncio import create_async_engine
 
@@ -57,7 +57,7 @@ async def run_async_migrations() -> None:
     connectable = create_async_engine(
         url=settings.database_url,
         # Migrations run as a one-off process, so a connection pool is unnecessary.
-        poolclass=pool.NullPool,
+        poolclass=NullPool,
     )
 
     async with connectable.connect() as connection:

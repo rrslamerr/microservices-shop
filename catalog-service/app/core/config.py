@@ -18,16 +18,16 @@ class Settings(BaseSettings):
         extra="ignore",
     )
 
-    # API routing
+    # API routing and docs
     api_prefix: str = "/api/v1"
+    debug: bool = False
 
-    # Database connection and SQL query debugging
+    # Database connection
     postgres_user: str
     postgres_password: str
     postgres_db: str
     postgres_host: str = "localhost"
     postgres_port: int = 5432
-    debug: bool = False
 
     # Application logging
     log_level: LogLevel = "INFO"

@@ -22,7 +22,7 @@ from app.models.base import Base
 
 @pytest.fixture(scope="session")
 def test_database_url() -> str:
-    # always run against <db>_test, never the dev database
+    # Always run against <db>_test, never the dev database.
     settings = get_settings()
     return settings.model_copy(
         update={"postgres_db": f"{settings.postgres_db}_test"}
@@ -37,7 +37,7 @@ async def _ensure_database(url: str) -> None:
     eng = create_async_engine(admin_url, poolclass=NullPool)
     try:
         async with eng.connect() as conn:
-            # CREATE DATABASE cannot run inside a transaction block
+            # CREATE DATABASE cannot run inside a transaction block.
             await conn.execution_options(isolation_level="AUTOCOMMIT")
             exists = await conn.scalar(
                 text("SELECT 1 FROM pg_database WHERE datname = :name"),
@@ -52,7 +52,7 @@ async def _ensure_database(url: str) -> None:
 
 @pytest.fixture(scope="session")
 def _schema(test_database_url: str) -> Iterator[None]:
-    # sync fixture runs in its own loop, never shared with per-test engines
+    # Sync fixture runs in its own loop, never shared with per-test engines.
     async def create() -> None:
         await _ensure_database(test_database_url)
         eng = create_async_engine(url=test_database_url, poolclass=NullPool)
@@ -69,8 +69,8 @@ def _schema(test_database_url: str) -> Iterator[None]:
 
 @pytest_asyncio.fixture(scope="function")
 async def engine(_schema: None, test_database_url: str) -> AsyncIterator[AsyncEngine]:
-    # requesting _schema here ensures pytest runs it before the first engine
-    # each test runs in a fresh loop; pooled connections cannot be reused across loops
+    # Requesting _schema ensures pytest runs it before the first engine.
+    # Each test runs in a fresh loop; pooled connections cannot be reused across loops.
     eng = create_async_engine(url=test_database_url, poolclass=NullPool)
     yield eng
     await eng.dispose()
@@ -80,7 +80,7 @@ async def engine(_schema: None, test_database_url: str) -> AsyncIterator[AsyncEn
 async def db_session(engine: AsyncEngine) -> AsyncIterator[AsyncSession]:
     async with engine.connect() as conn:
         tx = await conn.begin()
-        # service commit() releases only a savepoint; outer rollback isolates tests
+        # Service commit() releases only a savepoint; outer rollback isolates tests.
         maker = async_sessionmaker(
             bind=conn,
             expire_on_commit=False,
