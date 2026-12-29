@@ -1,3 +1,4 @@
+import logging
 from typing import Any, cast
 from uuid import UUID, uuid4
 
@@ -183,3 +184,18 @@ async def test_create_rolls_back_when_commit_fails() -> None:
     assert session.rollbacks == 1
     assert session.commits == 0
     assert session.refreshed == []
+
+
+@pytest.mark.asyncio
+async def test_create_logs_product_created(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    repository = FakeProductRepository()
+    service, _ = make_service(repository)
+
+    with caplog.at_level(logging.INFO, logger="app.services.product"):
+        dto = await service.create(make_create_dto())
+
+    records = [r for r in caplog.records if r.name == "app.services.product"]
+    assert len(records) == 1
+    assert records[0].product_id == str(dto.id)  # type: ignore[attr-defined]

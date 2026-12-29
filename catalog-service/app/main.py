@@ -15,7 +15,11 @@ from app.middleware.logging import LoggingMiddleware
 
 settings = get_settings()
 
-setup_logging(log_level=settings.log_level, json_logs=settings.json_logs)
+setup_logging(
+    log_level=settings.log_level,
+    json_logs=settings.json_logs,
+    debug=settings.debug,
+)
 logger = logging.getLogger(__name__)
 
 

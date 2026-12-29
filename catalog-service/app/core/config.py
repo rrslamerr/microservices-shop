@@ -1,10 +1,14 @@
 from functools import lru_cache
 from pathlib import Path
+from typing import Literal
 
+from pydantic import field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 from sqlalchemy import URL
 
 BASE_DIR = Path(__file__).resolve().parents[2]
+
+LogLevel = Literal["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"]
 
 
 class Settings(BaseSettings):
@@ -25,6 +29,15 @@ class Settings(BaseSettings):
     postgres_port: int = 5432
     debug: bool = False
 
+    # Application logging
+    log_level: LogLevel = "INFO"
+    json_logs: bool = True
+
+    @field_validator("log_level", mode="before")
+    @classmethod
+    def upper_log_level(cls, value: object) -> object:
+        return value.upper() if isinstance(value, str) else value
+
     @property
     def database_url(self) -> str:
         return URL.create(
@@ -35,10 +48,6 @@ class Settings(BaseSettings):
             port=self.postgres_port,
             database=self.postgres_db,
         ).render_as_string(hide_password=False)
-
-    # Application logging
-    log_level: str = "INFO"
-    json_logs: bool = True
 
 
 @lru_cache
