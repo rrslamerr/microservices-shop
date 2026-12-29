@@ -28,6 +28,8 @@ class LoggingMiddleware(BaseHTTPMiddleware):
 
         token = request_id_var.set(req_id)
         client_ip = request.client.host if request.client else None
+        # Untrusted path: strip line breaks so it cannot forge log lines.
+        path = request.url.path.replace("\r", "\\r").replace("\n", "\\n")
 
         start_time = time.perf_counter()
         try:
@@ -42,16 +44,13 @@ class LoggingMiddleware(BaseHTTPMiddleware):
                 level = logging.INFO
 
             # Keep successful health probes out of access logs to reduce noise.
-            if (
-                not request.url.path.startswith("/health/")
-                or response.status_code >= 400
-            ):
+            if not path.startswith("/health/") or response.status_code >= 400:
                 logger.log(
                     level,
                     "HTTP request processed",
                     extra={
                         "method": request.method,
-                        "path": request.url.path,
+                        "path": path,
                         "status_code": response.status_code,
                         "duration_ms": process_time_ms,
                         "client_ip": client_ip,
@@ -67,7 +66,7 @@ class LoggingMiddleware(BaseHTTPMiddleware):
                 "Unhandled exception during HTTP request",
                 extra={
                     "method": request.method,
-                    "path": request.url.path,
+                    "path": path,
                     "status_code": 500,
                     "duration_ms": process_time_ms,
                     "client_ip": client_ip,

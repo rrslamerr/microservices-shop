@@ -76,6 +76,19 @@ async def test_not_found_logged_as_warning(
 
 
 @pytest.mark.asyncio
+async def test_path_with_newlines_does_not_forge_log_lines(
+    client: AsyncClient, caplog: pytest.LogCaptureFixture
+) -> None:
+    with caplog.at_level(logging.WARNING, logger="app.access"):
+        await client.get("/nope%0Ainjected")
+
+    record = next(r for r in caplog.records if r.name == "app.access")
+    logged_path = record.path  # type: ignore[attr-defined]
+    assert "\n" not in logged_path
+    assert "\r" not in logged_path
+
+
+@pytest.mark.asyncio
 async def test_app_error_5xx_logged_but_detail_hidden(
     client: AsyncClient,
     unavailable_route: str,
