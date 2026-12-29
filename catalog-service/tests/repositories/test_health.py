@@ -1,3 +1,4 @@
+import logging
 from typing import cast
 
 import pytest
@@ -19,7 +20,12 @@ async def test_ping_db_returns_true_when_session_works(
 
 
 @pytest.mark.asyncio
-async def test_ping_db_returns_false_when_execute_fails() -> None:
+async def test_ping_db_returns_false_when_execute_fails(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
     repository = HealthRepository(cast(AsyncSession, BrokenSession()))
 
-    assert await repository.ping_db() is False
+    with caplog.at_level(logging.WARNING, logger="app.repositories.health"):
+        assert await repository.ping_db() is False
+
+    assert "connection lost" in caplog.text

@@ -1,3 +1,4 @@
+import logging
 from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -6,6 +7,8 @@ from app.core.exceptions import ProductNotFoundError
 from app.dto.product import ProductCreateDTO, ProductDTO
 from app.models.product import Product
 from app.repositories.protocols.product import ProductRepositoryProtocol
+
+logger = logging.getLogger(__name__)
 
 
 class ProductService:
@@ -43,6 +46,11 @@ class ProductService:
             await self._session.rollback()
             raise
         await self._session.refresh(product)
+
+        logger.info(
+            "Product created",
+            extra={"product_id": str(product.id), "category": product.category},
+        )
         return self._to_dto(product)
 
     @staticmethod

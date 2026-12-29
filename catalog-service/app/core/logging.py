@@ -1,10 +1,12 @@
 import logging
-import sys
+import time
 from logging.config import dictConfig
 
 from pythonjsonlogger.json import JsonFormatter
 
 from app.core.context import request_id_var
+
+_ISO_UTC_FORMAT = "%Y-%m-%dT%H:%M:%S"
 
 
 class RequestIdFilter(logging.Filter):
@@ -13,7 +15,27 @@ class RequestIdFilter(logging.Filter):
         return True
 
 
-def setup_logging(log_level: str = "INFO", json_logs: bool = True) -> None:
+def _format_utc_timestamp(record: logging.LogRecord) -> str:
+    # Standard Formatter uses local time; datefmt has no milliseconds.
+    base = time.strftime(_ISO_UTC_FORMAT, time.gmtime(record.created))
+    return f"{base}.{int(record.msecs):03d}Z"
+
+
+class ConsoleFormatter(logging.Formatter):
+    def formatTime(self, record: logging.LogRecord, datefmt: str | None = None) -> str:
+        return _format_utc_timestamp(record)
+
+
+class JsonLogFormatter(JsonFormatter):
+    def formatTime(self, record: logging.LogRecord, datefmt: str | None = None) -> str:
+        return _format_utc_timestamp(record)
+
+
+def setup_logging(
+    log_level: str = "INFO",
+    json_logs: bool = True,
+    debug: bool = False,
+) -> None:
     formatter_name = "json" if json_logs else "console"
 
     dictConfig(
@@ -25,7 +47,7 @@ def setup_logging(log_level: str = "INFO", json_logs: bool = True) -> None:
             },
             "formatters": {
                 "json": {
-                    "()": JsonFormatter,
+                    "()": JsonLogFormatter,
                     "format": (
                         "%(asctime)s %(levelname)s %(name)s %(request_id)s %(message)s"
                     ),
@@ -36,16 +58,17 @@ def setup_logging(log_level: str = "INFO", json_logs: bool = True) -> None:
                     },
                 },
                 "console": {
+                    "()": ConsoleFormatter,
                     "format": (
                         "%(asctime)s | %(levelname)-8s | "
                         "[%(request_id)s] %(name)s: %(message)s"
-                    )
+                    ),
                 },
             },
             "handlers": {
                 "default": {
                     "class": "logging.StreamHandler",
-                    "stream": sys.stdout,
+                    "stream": "ext://sys.stdout",
                     "formatter": formatter_name,
                     "filters": ["request_id"],
                 }
@@ -72,7 +95,7 @@ def setup_logging(log_level: str = "INFO", json_logs: bool = True) -> None:
                 },
                 "sqlalchemy.engine": {
                     "handlers": ["default"],
-                    "level": "WARNING",
+                    "level": "DEBUG" if debug else "WARNING",
                     "propagate": False,
                 },
             },
