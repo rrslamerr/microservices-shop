@@ -14,6 +14,7 @@ from sqlalchemy.ext.asyncio import (
 
 from app.api.dependencies.health import get_health_service
 from app.core.config import get_settings
+from app.core.logging import setup_logging
 from app.db.database import get_db
 from app.main import app
 from app.models.base import Base
@@ -126,3 +127,9 @@ def broken_health_service() -> Iterator[None]:
         app.dependency_overrides.pop(get_health_service, None)
     else:
         app.dependency_overrides[get_health_service] = previous
+
+
+@pytest.fixture(scope="session", autouse=True)
+def _setup_logging() -> None:
+    # ASGITransport skips lifespan, so apply the prod logging config explicitly.
+    setup_logging()

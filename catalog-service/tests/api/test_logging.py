@@ -5,6 +5,7 @@ from uuid import UUID
 import pytest
 from httpx import AsyncClient
 
+from app.core.exceptions import AppError
 from app.main import app
 
 
@@ -16,6 +17,25 @@ def failing_route() -> Iterator[str]:
     @app.get(path)
     async def boom() -> None:
         raise RuntimeError("boom")
+
+    yield path
+    app.router.routes[:] = [
+        r for r in app.router.routes if getattr(r, "path", None) != path
+    ]
+
+
+class _UnavailableError(AppError):
+    status_code = 503
+
+
+@pytest.fixture
+def unavailable_route() -> Iterator[str]:
+    # Route added to the shared app: remove it after the test to isolate others.
+    path = "/__test_unavailable"
+
+    @app.get(path)
+    async def unavailable() -> None:
+        raise _UnavailableError("db down")
 
     yield path
     app.router.routes[:] = [
@@ -53,6 +73,20 @@ async def test_not_found_logged_as_warning(
     record = next(r for r in caplog.records if r.name == "app.access")
     assert record.levelno == logging.WARNING
     assert record.status_code == 404  # type: ignore[attr-defined]
+
+
+@pytest.mark.asyncio
+async def test_app_error_5xx_logged_but_detail_hidden(
+    client: AsyncClient,
+    unavailable_route: str,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    with caplog.at_level(logging.ERROR, logger="app.main"):
+        response = await client.get(unavailable_route)
+
+    assert response.status_code == 503
+    assert response.json() == {"detail": "Internal Server Error"}
+    assert any("db down" in r.getMessage() for r in caplog.records)
 
 
 @pytest.mark.asyncio
