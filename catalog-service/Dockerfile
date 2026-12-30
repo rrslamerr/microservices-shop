@@ -14,7 +14,9 @@ ENV UV_COMPILE_BYTECODE=1 \
     UV_PYTHON_DOWNLOADS=0
 
 COPY pyproject.toml uv.lock ./
+# uv resolves the whole workspace, so every member's manifest must be present.
 COPY catalog-service/pyproject.toml ./catalog-service/pyproject.toml
+COPY order-service/pyproject.toml ./order-service/pyproject.toml
 # Install deps only: app code is copied later so it doesn't invalidate this layer.
 RUN --mount=type=cache,target=/root/.cache/uv \
     uv sync --locked --package catalog-service --no-dev --no-install-project

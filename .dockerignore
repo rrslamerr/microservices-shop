@@ -8,3 +8,9 @@ catalog-service/*
 !catalog-service/app/
 !catalog-service/alembic/
 !catalog-service/alembic.ini
+!order-service/
+order-service/*
+!order-service/pyproject.toml
+!order-service/app/
+!order-service/alembic/
+!order-service/alembic.ini

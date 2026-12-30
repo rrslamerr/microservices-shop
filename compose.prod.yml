@@ -1,3 +1,4 @@
 include:
   - ./infra/compose.yml
   - ./catalog-service/compose.prod.yml
+  - ./order-service/compose.prod.yml

@@ -13,16 +13,30 @@ repos:
         language: system
         types: [python]
 
-      - id: mypy
-        name: mypy
-        entry: uv run mypy .
+      - id: catalog-mypy
+        name: mypy (catalog-service)
+        entry: uv run mypy catalog-service
         language: system
-        files: ^(pyproject\.toml|uv\.lock|.*\.py)$
+        files: ^(pyproject\.toml|uv\.lock|catalog-service/.*\.py)$
         pass_filenames: false
 
-      - id: pytest
-        name: pytest
-        entry: uv run pytest
+      - id: order-mypy
+        name: mypy (order-service)
+        entry: uv run mypy order-service
         language: system
-        files: ^(pyproject\.toml|uv\.lock|.*\.py)$
+        files: ^(pyproject\.toml|uv\.lock|order-service/.*\.py)$
+        pass_filenames: false
+
+      - id: catalog-pytest
+        name: pytest (catalog-service)
+        entry: uv run pytest catalog-service/tests -o pythonpath=catalog-service
+        language: system
+        files: ^(pyproject\.toml|uv\.lock|catalog-service/.*\.py)$
+        pass_filenames: false
+
+      - id: order-pytest
+        name: pytest (order-service)
+        entry: uv run pytest order-service/tests -o pythonpath=order-service
+        language: system
+        files: ^(pyproject\.toml|uv\.lock|order-service/.*\.py)$
         pass_filenames: false

@@ -1,0 +1,103 @@
+x-app-build: &app-build
+  # Root context: the Dockerfile needs uv.lock and the workspace pyproject.
+  context: ..
+  dockerfile: order-service/Dockerfile
+
+x-logging: &default-logging
+  # Keep logs bounded so a noisy service can't fill the host disk.
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+services:
+  order-db:
+    image: postgres:19-alpine
+    restart: unless-stopped
+    logging: *default-logging
+    env_file:
+      - .env
+    volumes:
+      - order_postgres_data:/var/lib/postgresql
+    networks:
+      # DB stays off gateway_net - no direct route from the gateway.
+      - order_internal_net
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 10s
+
+  order-migrations:
+    build: *app-build
+    command: alembic upgrade head
+    env_file:
+      - .env
+    environment:
+      # .env has localhost for the host-run app; in Compose use the service name.
+      POSTGRES_HOST: order-db
+      POSTGRES_PORT: "5432"
+    networks:
+      - order_internal_net
+    depends_on:
+      order-db:
+        condition: service_healthy
+
+  order-api:
+    build: *app-build
+    command: >
+      uvicorn app.main:app
+      --host 0.0.0.0
+      --port 8000
+      --workers 1
+      --no-access-log
+      --proxy-headers
+      --forwarded-allow-ips='*'
+    init: true
+    restart: unless-stopped
+    stop_grace_period: 30s
+    logging: *default-logging
+    env_file:
+      - .env
+    environment:
+      # .env has localhost for the host-run app; in Compose use the service name.
+      POSTGRES_HOST: order-db
+      POSTGRES_PORT: "5432"
+      CATALOG_URL: http://catalog-api:8000
+      # Safe defaults; compose.dev.yml overrides them for local dev.
+      DEBUG: "false"
+      LOG_LEVEL: INFO
+    # TODO: Remove ports after add API Gateway
+    ports:
+      - "127.0.0.1:8001:8000"
+    expose:
+      - "8000"
+    networks:
+      - order_internal_net
+      - gateway_net
+    healthcheck:
+      test:
+        # The slim image has no curl; stdlib is enough.
+        - CMD
+        - python
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health/live', timeout=3)"
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    depends_on:
+      order-db:
+        condition: service_healthy
+      order-migrations:
+        condition: service_completed_successfully
+
+volumes:
+  order_postgres_data:
+
+networks:
+  order_internal_net:
+    driver: bridge
