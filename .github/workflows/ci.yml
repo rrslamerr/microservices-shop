@@ -163,6 +163,9 @@ jobs:
 
       - name: Setup uv
         uses: astral-sh/setup-uv@v10.4.2
+        with:
+          enable-cache: true
+          cache-dependency-glob: uv.lock
 
       - name: Validate monitoring configs
         run: uv run --no-project python monitoring/check.py

@@ -81,7 +81,7 @@ jobs:
             monitoring:
               - 'monitoring/**'
               - '!monitoring/**/*.md'
-              - 'infra/compose.yml'
+              - '*/compose*.yml'
               - 'compose.dev.yml'
               - 'compose.prod.yml'
               - '.github/workflows/**'

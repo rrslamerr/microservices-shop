@@ -8,6 +8,8 @@ services:
   prometheus:
     image: prom/prometheus:v3.17.0
     restart: unless-stopped
+    init: true
+    stop_grace_period: 30s
     logging: *default-logging
     command:
       - --config.file=/etc/prometheus/prometheus.yml
@@ -29,7 +31,10 @@ services:
   loki:
     image: grafana/loki:3.7.11
     restart: unless-stopped
+    init: true
+    stop_grace_period: 30s
     logging: *default-logging
+    # no healthcheck: the image is distroless and has no HTTP client; /metrics is polled by Prometheus
     command: ["-config.file=/etc/loki/loki.yml"]
     volumes:
       - ./loki/loki.yml:/etc/loki/loki.yml:ro
@@ -40,7 +45,10 @@ services:
   alloy:
     image: grafana/alloy:v1.23.0
     restart: unless-stopped
+    init: true
+    stop_grace_period: 30s
     logging: *default-logging
+    # no healthcheck: no HTTP client in the image; readiness isn't needed by dependents
     command:
       - run
       - --server.http.listen-addr=0.0.0.0:12345
@@ -60,6 +68,8 @@ services:
   grafana:
     image: grafana/grafana:13.4.1
     restart: unless-stopped
+    init: true
+    stop_grace_period: 30s
     logging: *default-logging
     env_file:
       - .env
@@ -75,6 +85,11 @@ services:
       - "127.0.0.1:3000:3000"
     networks:
       - monitoring_internal_net
+    healthcheck:
+      test: ["CMD", "wget", "--spider", "-q", "http://127.0.0.1:3000/api/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
     depends_on:
       loki:
         condition: service_started
