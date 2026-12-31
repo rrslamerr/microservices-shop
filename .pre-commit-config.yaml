@@ -40,3 +40,24 @@ repos:
         language: system
         files: ^(pyproject\.toml|uv\.lock|order-service/.*\.py)$
         pass_filenames: false
+
+      - id: frontend-oxlint
+        name: oxlint (frontend)
+        entry: npm --prefix frontend run lint
+        language: system
+        files: ^frontend/.*\.(ts|tsx|js|jsx)$
+        pass_filenames: false
+
+      - id: frontend-oxfmt
+        name: oxfmt (frontend)
+        entry: npm --prefix frontend run format
+        language: system
+        files: ^frontend/
+        pass_filenames: false
+
+      - id: frontend-build
+        name: typecheck and build (frontend)
+        entry: npm --prefix frontend run build
+        language: system
+        files: ^frontend/(src/.*|public/.*|index\.html|package.*\.json|tsconfig.*\.json|vite\.config\.ts|\.oxlintrc\.json|\.oxfmtrc\.json)$
+        pass_filenames: false

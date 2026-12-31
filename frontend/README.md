@@ -7,11 +7,16 @@
 ## Команды
 
 ```bash
-npm install
+npm ci
 npm run dev
 npm run build
 npm run lint
+npm run format:check
+npm run typecheck
 ```
+
+Для запуска в Docker скопируйте `.env.example` в `.env` и поднимите сервис из корня:
+`docker compose -f frontend/compose.yml -f infra/compose.yml up -d --build`.
 
 ## API
 
@@ -24,7 +29,7 @@ npm run lint
 - `POST /api/orders` - создание заказа с Bearer-токеном.
 - `GET /api/orders/{id}` - polling с Bearer-токеном каждые 1.5 секунды до статуса `paid` или `payment_failed`.
 
-В production `/api` проксирует Nginx. При `npm run dev` Vite проксирует `/api` на
+В production `/api` проксирует Nginx (`frontend/nginx.conf`, upstream `gateway:8000`). При `npm run dev` Vite проксирует `/api` на
 `http://localhost:8000`; адрес можно переопределить через `VITE_API_PROXY_TARGET`.
 Если frontend и Gateway опубликованы на разных origin, полный публичный префикс API
 можно передать через `VITE_API_BASE_URL` во время сборки.

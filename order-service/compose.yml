@@ -13,7 +13,9 @@ x-logging: &default-logging
 services:
   order-db:
     image: postgres:19-alpine
+    init: true
     restart: unless-stopped
+    stop_grace_period: 30s
     logging: *default-logging
     env_file:
       - .env
@@ -34,6 +36,7 @@ services:
   order-migrations:
     build: *app-build
     command: alembic upgrade head
+    logging: *default-logging
     env_file:
       - .env
     environment:
