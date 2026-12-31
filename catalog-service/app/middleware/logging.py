@@ -43,8 +43,11 @@ class LoggingMiddleware(BaseHTTPMiddleware):
             else:
                 level = logging.INFO
 
-            # Keep successful health probes out of access logs to reduce noise.
-            if not path.startswith("/health/") or response.status_code >= 400:
+            # Keep successful health probes and Prometheus scrapes out of access logs.
+            if (
+                not (path.startswith("/health/") or path == "/metrics")
+                or response.status_code >= 400
+            ):
                 logger.log(
                     level,
                     "HTTP request processed",

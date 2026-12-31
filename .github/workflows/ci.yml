@@ -152,6 +152,24 @@ jobs:
           name: coverage-${{ matrix.service }}
           path: coverage.xml
 
+  monitoring:
+    needs: changes
+    if: ${{ needs.changes.outputs.has_monitoring == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Setup uv
+        uses: astral-sh/setup-uv@v10.4.2
+        with:
+          enable-cache: true
+          cache-dependency-glob: uv.lock
+
+      - name: Validate monitoring configs
+        run: uv run --no-project python monitoring/check.py
+
   docker:
     needs: changes
     # validate image on PRs only; CD builds and pushes on main

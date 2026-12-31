@@ -4,6 +4,7 @@ from uuid import UUID
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.exceptions import ProductNotFoundError
+from app.core.metrics import PRODUCTS_CREATED_TOTAL
 from app.dto.product import ProductCreateDTO, ProductDTO
 from app.models.product import Product
 from app.repositories.protocols.product import ProductRepositoryProtocol
@@ -32,20 +33,21 @@ class ProductService:
         return self._to_dto(product)
 
     async def create(self, data: ProductCreateDTO) -> ProductDTO:
-        product = await self._repository.create(
-            name=data.name,
-            description=data.description or "",
-            price=data.price,
-            image=data.image,
-            category=data.category,
-        )
-
         try:
+            product = await self._repository.create(
+                name=data.name,
+                description=data.description or "",
+                price=data.price,
+                image=data.image,
+                category=data.category,
+            )
             await self._session.commit()
         except Exception:
             await self._session.rollback()
+            PRODUCTS_CREATED_TOTAL.labels(status="failed").inc()
             raise
 
+        PRODUCTS_CREATED_TOTAL.labels(status="created").inc()
         logger.info(
             "Product created",
             extra={"product_id": str(product.id), "category": product.category},

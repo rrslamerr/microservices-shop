@@ -61,3 +61,10 @@ repos:
         language: system
         files: ^frontend/(src/.*|public/.*|index\.html|package.*\.json|tsconfig.*\.json|vite\.config\.ts|\.oxlintrc\.json|\.oxfmtrc\.json)$
         pass_filenames: false
+
+      - id: monitoring-config
+        name: monitoring configs
+        entry: uv run python monitoring/check.py
+        language: system
+        files: ^(monitoring/.*|(catalog-service|order-service|frontend|infra)/compose(\.dev|\.prod)?\.yml|compose\.(dev|prod)\.yml)$
+        pass_filenames: false

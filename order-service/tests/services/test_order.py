@@ -6,6 +6,7 @@ from typing import Any, cast
 from uuid import UUID, uuid4
 
 import pytest
+from prometheus_client import REGISTRY
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.clients.catalog import CatalogClient
@@ -87,6 +88,15 @@ class FakeSession:
             self.rollbacks += 1
             raise RuntimeError("commit failed")
         self.commits += 1
+
+
+def orders_created_counter(status: str) -> float:
+    value = REGISTRY.get_sample_value("orders_created_total", {"status": status})
+    return value or 0.0
+
+
+def order_items_counter() -> float:
+    return REGISTRY.get_sample_value("order_items_total") or 0.0
 
 
 def make_order(**overrides: Any) -> Order:
@@ -211,3 +221,32 @@ async def test_create_logs_order_created(caplog: pytest.LogCaptureFixture) -> No
     records = [r for r in caplog.records if r.name == "app.services.order"]
     assert len(records) == 1
     assert records[0].order_id == str(dto.id)  # type: ignore[attr-defined]
+
+
+@pytest.mark.asyncio
+async def test_create_increments_orders_and_items_metrics() -> None:
+    repository = FakeOrderRepository()
+    service, _, _ = make_service(repository)
+    created_before = orders_created_counter("created")
+    items_before = order_items_counter()
+
+    await service.create(make_create_dto())
+
+    assert orders_created_counter("created") == created_before + 1
+    assert order_items_counter() == items_before + 2
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("fail_commit", [False, True])
+async def test_failed_create_does_not_increment_metrics(fail_commit: bool) -> None:
+    repository = FakeOrderRepository()
+    repository.fail_flush = not fail_commit
+    service, _, _ = make_service(repository, fail_commit=fail_commit)
+    created_before = orders_created_counter("created")
+    items_before = order_items_counter()
+
+    with pytest.raises(RuntimeError):
+        await service.create(make_create_dto())
+
+    assert orders_created_counter("created") == created_before
+    assert order_items_counter() == items_before

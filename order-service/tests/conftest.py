@@ -179,4 +179,4 @@ def broken_health_service() -> Iterator[None]:
 @pytest.fixture(scope="session", autouse=True)
 def _setup_logging() -> None:
     # ASGITransport skips lifespan, so apply the prod logging config explicitly.
-    setup_logging()
+    setup_logging(service="order-api")

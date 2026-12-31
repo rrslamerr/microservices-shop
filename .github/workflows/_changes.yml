@@ -27,6 +27,9 @@ on:
       has_node:
         description: Whether any Node service changed
         value: ${{ jobs.changes.outputs.has_node }}
+      has_monitoring:
+        description: Whether monitoring config changed
+        value: ${{ jobs.changes.outputs.has_monitoring }}
 
 permissions:
   contents: read
@@ -43,6 +46,7 @@ jobs:
       node_matrix: ${{ steps.modify.outputs.node_matrix }}
       has_python: ${{ steps.modify.outputs.has_python }}
       has_node: ${{ steps.modify.outputs.has_node }}
+      has_monitoring: ${{ steps.modify.outputs.has_monitoring }}
 
     steps:
       - uses: actions/checkout@v7
@@ -74,18 +78,29 @@ jobs:
               - '!frontend/compose.dev.yml'
               - '.dockerignore'
               - '.github/workflows/**'
+            monitoring:
+              - 'monitoring/**'
+              - '!monitoring/**/*.md'
+              - '*/compose*.yml'
+              - 'compose.dev.yml'
+              - 'compose.prod.yml'
+              - '.github/workflows/**'
 
       - id: modify
         env:
           FORCE: ${{ inputs.force }}
           CHANGED: ${{ steps.filter.outputs.changes }}
         run: |
-          services="$CHANGED"
+          # monitoring is checked by its own job, not part of the service matrix
+          services=$(echo "$CHANGED" | jq -c 'map(select(. != "monitoring"))')
+          has_monitoring=$(echo "$CHANGED" | jq 'index("monitoring") != null')
           if [ "$FORCE" = "true" ]; then
             services='["catalog-service", "order-service", "frontend"]' # shortcut: keep in sync with filters above
+            has_monitoring=true
           fi
 
           echo "services=$services" >> "$GITHUB_OUTPUT"
+          echo "has_monitoring=$has_monitoring" >> "$GITHUB_OUTPUT"
 
           python=$(echo "$services" | jq -c 'map(select(. != "frontend"))')
           node=$(echo "$services" | jq -c 'map(select(. == "frontend"))')

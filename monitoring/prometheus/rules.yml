@@ -1,0 +1,39 @@
+groups:
+  - name: monitoring
+    rules:
+      - alert: LokiDown
+        expr: up{job="loki"} == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: Loki is not responding on /metrics
+
+      - alert: ServiceDown
+        expr: up{job=~"catalog-api|order-api"} == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "{{ $labels.job }} is not responding on /metrics"
+
+      - alert: High5xxRate
+        expr: |
+          sum(rate(http_requests_total{status="5xx"}[5m])) by (job)
+          / sum(rate(http_requests_total[5m])) by (job) > 0.05
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "{{ $labels.job }} has more than 5% 5xx responses"
+
+      - alert: HighLatencyP95
+        expr: |
+          histogram_quantile(0.95,
+            sum(rate(http_request_duration_seconds_bucket{job=~"catalog-api|order-api"}[5m])) by (le, job)
+          ) > 1
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "{{ $labels.job }} p95 latency is above 1s"
