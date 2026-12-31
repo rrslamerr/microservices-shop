@@ -6,7 +6,7 @@ ENV PYTHONUNBUFFERED=1
 FROM python-base AS builder
 WORKDIR /app
 
-COPY --from=ghcr.io/astral-sh/uv:0.14 /uv /uvx /bin/
+COPY --from=ghcr.io/astral-sh/uv:0.14.0 /uv /uvx /bin/
 
 # The venv is copied into the runtime stage, so hardlinks won't survive.
 ENV UV_COMPILE_BYTECODE=1 \

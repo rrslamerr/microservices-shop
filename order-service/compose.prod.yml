@@ -2,6 +2,14 @@ include:
   - ./compose.yml
 
 services:
+  order-db:
+    deploy:
+      resources:
+        limits:
+          # Starting point; tune from observed usage.
+          cpus: "0.5"
+          memory: 256M
+
   # Hardening: read-only rootfs, no capabilities, /tmp in memory.
   order-api:
     read_only: true
