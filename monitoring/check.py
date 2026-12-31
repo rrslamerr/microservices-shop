@@ -5,8 +5,11 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 MONITORING = ROOT / "monitoring"
 
-if not (MONITORING / ".env").exists():
-    shutil.copy(MONITORING / ".env.example", MONITORING / ".env")
+# Root compose files include every service, so compose config needs all .env files.
+for example in ROOT.glob("*/.env.example"):
+    env = example.with_name(".env")
+    if not env.exists():
+        shutil.copy(example, env)
 
 commands = [
     ["docker", "compose", "-f", "compose.dev.yml", "config", "--quiet"],
