@@ -6,6 +6,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.clients.catalog import CatalogClient
 from app.core.exceptions import OrderNotFoundError
+from app.core.metrics import ORDER_ITEMS_TOTAL, ORDERS_CREATED_TOTAL
 from app.dto.order import OrderCreateDTO, OrderDTO, OrderItemDTO, OrderItemToSaveDTO
 from app.models.order import Order
 from app.repositories.protocols.order import OrderRepositoryProtocol
@@ -56,6 +57,11 @@ class OrderService:
 
         async with self._session.begin():
             order = await self._repository.create(items=items)
+
+        ORDERS_CREATED_TOTAL.labels(status="created").inc()
+
+        total_quantity = sum(item.quantity for item in data.items)
+        ORDER_ITEMS_TOTAL.inc(total_quantity)
 
         logger.info("Order created", extra={"order_id": str(order.id)})
         return self._to_dto(order)

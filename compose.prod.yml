@@ -1,5 +1,6 @@
 include:
   - ./infra/compose.yml
+  - ./monitoring/compose.prod.yml
   - ./catalog-service/compose.prod.yml
   - ./order-service/compose.prod.yml
   - ./frontend/compose.prod.yml

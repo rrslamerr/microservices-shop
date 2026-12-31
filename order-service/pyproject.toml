@@ -14,4 +14,5 @@ dependencies = [
     "alembic>=1.20,<1.21",
     "python-json-logger>=4.2,<4.3",
     "httpx>=0.29,<0.30",
+    "prometheus-fastapi-instrumentator>=8.1,<8.2",
 ]

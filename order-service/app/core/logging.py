@@ -10,8 +10,13 @@ _ISO_UTC_FORMAT = "%Y-%m-%dT%H:%M:%S"
 
 
 class RequestIdFilter(logging.Filter):
+    def __init__(self, service: str = "unknown") -> None:
+        super().__init__()
+        self._service = service
+
     def filter(self, record: logging.LogRecord) -> bool:
         record.request_id = request_id_var.get()
+        record.service = self._service
         return True
 
 
@@ -35,6 +40,7 @@ def setup_logging(
     log_level: str = "INFO",
     json_logs: bool = True,
     debug: bool = False,
+    service: str = "unknown",
 ) -> None:
     formatter_name = "json" if json_logs else "console"
 
@@ -43,13 +49,14 @@ def setup_logging(
             "version": 1,
             "disable_existing_loggers": False,
             "filters": {
-                "request_id": {"()": RequestIdFilter},
+                "request_id": {"()": RequestIdFilter, "service": service},
             },
             "formatters": {
                 "json": {
                     "()": JsonLogFormatter,
                     "format": (
-                        "%(asctime)s %(levelname)s %(name)s %(request_id)s %(message)s"
+                        "%(asctime)s %(levelname)s %(name)s %(service)s "
+                        "%(request_id)s %(message)s"
                     ),
                     "rename_fields": {
                         "asctime": "timestamp",
@@ -60,7 +67,7 @@ def setup_logging(
                 "console": {
                     "()": ConsoleFormatter,
                     "format": (
-                        "%(asctime)s | %(levelname)-8s | "
+                        "%(asctime)s | %(levelname)-8s | %(service)s | "
                         "[%(request_id)s] %(name)s: %(message)s"
                     ),
                 },

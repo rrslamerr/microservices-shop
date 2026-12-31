@@ -3,6 +3,7 @@ from typing import Any, cast
 from uuid import UUID, uuid4
 
 import pytest
+from prometheus_client import REGISTRY
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.exceptions import ProductNotFoundError
@@ -12,8 +13,11 @@ from app.services.product import ProductService
 
 
 class FakeProductRepository:
-    def __init__(self, products: list[Product] | None = None) -> None:
+    def __init__(
+        self, products: list[Product] | None = None, *, fail_create: bool = False
+    ) -> None:
         self.products = products or []
+        self.fail_create = fail_create
         self.offset: int | None = None
         self.limit: int | None = None
         self.created: dict[str, object] | None = None
@@ -35,6 +39,8 @@ class FakeProductRepository:
         image: str,
         category: str,
     ) -> Product:
+        if self.fail_create:
+            raise RuntimeError("flush failed")
         self.created = {
             "name": name,
             "description": description,
@@ -67,6 +73,11 @@ class FakeSession:
 
     async def rollback(self) -> None:
         self.rollbacks += 1
+
+
+def created_counter(status: str) -> float:
+    value = REGISTRY.get_sample_value("products_created_total", {"status": status})
+    return value or 0.0
 
 
 def make_product(**overrides: Any) -> Product:
@@ -193,3 +204,44 @@ async def test_create_logs_product_created(
     records = [r for r in caplog.records if r.name == "app.services.product"]
     assert len(records) == 1
     assert records[0].product_id == str(dto.id)  # type: ignore[attr-defined]
+
+
+@pytest.mark.asyncio
+async def test_create_increments_created_metric() -> None:
+    repository = FakeProductRepository()
+    service, _ = make_service(repository)
+    before = created_counter("created")
+
+    await service.create(make_create_dto())
+
+    assert created_counter("created") == before + 1
+
+
+@pytest.mark.asyncio
+async def test_create_increments_failed_metric_on_commit_failure() -> None:
+    repository = FakeProductRepository()
+    service, _ = make_service(repository, fail_commit=True)
+    created_before = created_counter("created")
+    failed_before = created_counter("failed")
+
+    with pytest.raises(RuntimeError, match="commit failed"):
+        await service.create(make_create_dto())
+
+    assert created_counter("failed") == failed_before + 1
+    assert created_counter("created") == created_before
+
+
+@pytest.mark.asyncio
+async def test_create_rolls_back_and_counts_failure_when_create_fails() -> None:
+    repository = FakeProductRepository(fail_create=True)
+    service, session = make_service(repository)
+    created_before = created_counter("created")
+    failed_before = created_counter("failed")
+
+    with pytest.raises(RuntimeError, match="flush failed"):
+        await service.create(make_create_dto())
+
+    assert session.rollbacks == 1
+    assert session.commits == 0
+    assert created_counter("failed") == failed_before + 1
+    assert created_counter("created") == created_before

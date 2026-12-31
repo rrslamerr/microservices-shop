@@ -5,6 +5,7 @@ from contextlib import asynccontextmanager
 import httpx
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
+from prometheus_fastapi_instrumentator import Instrumentator
 
 from app.api.router import api_router
 from app.api.routers import health
@@ -18,6 +19,8 @@ settings = get_settings()
 
 logger = logging.getLogger(__name__)
 
+instrumentator = Instrumentator(excluded_handlers=[r"^/health.*", "/metrics"])
+
 
 @asynccontextmanager
 async def lifespan(_: FastAPI) -> AsyncGenerator[None]:
@@ -25,6 +28,7 @@ async def lifespan(_: FastAPI) -> AsyncGenerator[None]:
         log_level=settings.log_level,
         json_logs=settings.json_logs,
         debug=settings.debug,
+        service="order-api",
     )
     logger.info("Starting application...")
     app.state.catalog_http_client = httpx.AsyncClient(timeout=5.0)
@@ -44,6 +48,7 @@ app = FastAPI(
 )
 
 app.add_middleware(LoggingMiddleware)
+instrumentator.instrument(app).expose(app, endpoint="/metrics", include_in_schema=False)
 
 
 @app.exception_handler(AppError)

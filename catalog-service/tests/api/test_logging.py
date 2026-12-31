@@ -125,7 +125,7 @@ async def test_missing_request_id_is_generated(client: AsyncClient) -> None:
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize("path", ["/health/live", "/health/ready"])
+@pytest.mark.parametrize("path", ["/health/live", "/health/ready", "/metrics"])
 async def test_successful_health_probe_not_logged(
     client: AsyncClient, caplog: pytest.LogCaptureFixture, path: str
 ) -> None:
