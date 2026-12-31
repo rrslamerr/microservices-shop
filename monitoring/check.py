@@ -5,7 +5,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 MONITORING = ROOT / "monitoring"
 
-# Root compose files include every service, so compose config needs all .env files.
+# Compose config validates every included service and env_file: .env is required,
+# so prepare missing .env files from .env.example before checking compose.
 for example in ROOT.glob("*/.env.example"):
     env = example.with_name(".env")
     if not env.exists():
