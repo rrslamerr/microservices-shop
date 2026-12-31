@@ -8,12 +8,7 @@ import './App.css'
 const API_BASE = (import.meta.env.VITE_API_BASE_URL || '/api').replace(/\/$/, '')
 const ACCESS_TOKEN_STORAGE_KEY = 'orderflow.accessToken'
 
-const orderStatuses = [
-  'created',
-  'payment_pending',
-  'paid',
-  'payment_failed',
-] as const
+const orderStatuses = ['created', 'payment_pending', 'paid', 'payment_failed'] as const
 
 type AuthMode = 'login' | 'register'
 type AuthStatus = 'checking' | 'anonymous' | 'authenticated'
@@ -69,12 +64,7 @@ type TimelineStep = {
 
 type LooseRecord = Record<string, unknown>
 
-const productImages = [
-  marbleDeskSetImage,
-  linenNotebookImage,
-  brassLabelsImage,
-  oliveCupImage,
-]
+const productImages = [marbleDeskSetImage, linenNotebookImage, brassLabelsImage, oliveCupImage]
 
 const productImagesById: Record<string, string> = {
   'marble-desk-set': marbleDeskSetImage,
@@ -141,11 +131,7 @@ function readValue(record: LooseRecord, keys: string[]): unknown {
   return undefined
 }
 
-function readString(
-  record: LooseRecord,
-  keys: string[],
-  fallback: string,
-): string {
+function readString(record: LooseRecord, keys: string[], fallback: string): string {
   const value = readValue(record, keys)
 
   if (typeof value === 'string' && value.trim()) {
@@ -159,11 +145,7 @@ function readString(
   return fallback
 }
 
-function readNumber(
-  record: LooseRecord,
-  keys: string[],
-  fallback: number,
-): number {
+function readNumber(record: LooseRecord, keys: string[], fallback: number): number {
   const value = readValue(record, keys)
 
   if (typeof value === 'number' && Number.isFinite(value)) {
@@ -454,12 +436,7 @@ function getTimeline(status: OrderStatus): TimelineStep[] {
           : status === 'paid'
             ? 'Платёж подтверждён'
             : 'Проверяем оплату',
-      state:
-        status === 'payment_failed'
-          ? 'failed'
-          : status === 'paid'
-            ? 'done'
-            : 'active',
+      state: status === 'payment_failed' ? 'failed' : status === 'paid' ? 'done' : 'active',
     },
     {
       key: 'completed',
@@ -733,12 +710,7 @@ function App() {
   const activeOrderTotal = currentOrder?.totalAmount ?? 0
 
   useEffect(() => {
-    if (
-      !activeOrderId ||
-      !activeOrderStatus ||
-      !authToken ||
-      isTerminalStatus(activeOrderStatus)
-    ) {
+    if (!activeOrderId || !activeOrderStatus || !authToken || isTerminalStatus(activeOrderStatus)) {
       return
     }
 
@@ -796,7 +768,6 @@ function App() {
           <a href="#cart">Корзина</a>
           <a href="#status">Заказ</a>
         </nav>
-
       </header>
 
       <section className="shop-intro">
@@ -805,8 +776,8 @@ function App() {
           <h1>Спокойные вещи для стола и документов</h1>
         </div>
         <p>
-          Натуральные фактуры, спокойные оттенки и продуманные детали для рабочего
-          пространства, в котором приятно проводить каждый день.
+          Натуральные фактуры, спокойные оттенки и продуманные детали для рабочего пространства, в
+          котором приятно проводить каждый день.
         </p>
       </section>
 
@@ -949,7 +920,11 @@ function App() {
                     </p>
                   ) : null}
 
-                  <button className="primary-button auth-submit" type="submit" disabled={authSubmitting}>
+                  <button
+                    className="primary-button auth-submit"
+                    type="submit"
+                    disabled={authSubmitting}
+                  >
                     {authSubmitting
                       ? 'Подождите...'
                       : authMode === 'login'
@@ -1005,9 +980,7 @@ function App() {
             <button
               className="primary-button"
               type="button"
-              disabled={
-                !draftLines.length || creatingOrder || authStatus !== 'authenticated'
-              }
+              disabled={!draftLines.length || creatingOrder || authStatus !== 'authenticated'}
               onClick={handleCreateOrder}
             >
               {creatingOrder
@@ -1061,9 +1034,7 @@ function App() {
                 </ol>
               </>
             ) : (
-              <p className="empty-state">
-                Здесь можно следить за состоянием оформленного заказа.
-              </p>
+              <p className="empty-state">Здесь можно следить за состоянием оформленного заказа.</p>
             )}
           </section>
 

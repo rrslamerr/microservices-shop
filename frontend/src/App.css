@@ -32,7 +32,14 @@
   border: 1px solid var(--line-strong);
   border-radius: 50%;
   background:
-    linear-gradient(90deg, transparent 0 36%, rgba(174, 136, 57, 0.22) 37% 41%, transparent 42% 58%, rgba(174, 136, 57, 0.18) 59% 63%, transparent 64%),
+    linear-gradient(
+      90deg,
+      transparent 0 36%,
+      rgba(174, 136, 57, 0.22) 37% 41%,
+      transparent 42% 58%,
+      rgba(174, 136, 57, 0.18) 59% 63%,
+      transparent 64%
+    ),
     rgba(255, 252, 245, 0.86);
 }
 
@@ -336,7 +343,12 @@ button:disabled {
 .product-card.skeleton {
   min-height: 364px;
   background:
-    linear-gradient(90deg, rgba(210, 198, 174, 0.2), rgba(255, 254, 249, 0.75), rgba(210, 198, 174, 0.2)),
+    linear-gradient(
+      90deg,
+      rgba(210, 198, 174, 0.2),
+      rgba(255, 254, 249, 0.75),
+      rgba(210, 198, 174, 0.2)
+    ),
     rgba(255, 254, 249, 0.76);
   background-size: 220% 100%;
   animation: polish 1300ms ease-in-out infinite;
