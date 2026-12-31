@@ -1,4 +1,4 @@
-# Keep the root workspace metadata and catalog service build inputs.
+# Keep only service build inputs; every image builds from the repo root.
 *
 !pyproject.toml
 !uv.lock
@@ -14,3 +14,19 @@ order-service/*
 !order-service/app/
 !order-service/alembic/
 !order-service/alembic.ini
+!frontend/
+frontend/*
+!frontend/package.json
+!frontend/package-lock.json
+!frontend/index.html
+!frontend/vite.config.ts
+!frontend/tsconfig.json
+!frontend/tsconfig.app.json
+!frontend/tsconfig.node.json
+!frontend/nginx.conf
+!frontend/public/
+!frontend/src/
+
+# Whitelisted dirs still contain local artifacts.
+**/__pycache__
+**/*.pyc

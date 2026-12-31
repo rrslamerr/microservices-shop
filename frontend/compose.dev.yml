@@ -1,0 +1,6 @@
+include:
+  - ./compose.yml
+
+# Dev uses the built Nginx image; run `npm run dev` on the host for Vite HMR.
+services:
+  frontend: {}

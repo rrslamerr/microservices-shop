@@ -1,0 +1,37 @@
+x-app-build: &app-build
+  # Root context: the Dockerfile copies files from the repo root.
+  context: ..
+  dockerfile: frontend/Dockerfile
+
+x-logging: &default-logging
+  # Keep logs bounded so a noisy service can't fill the host disk.
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+services:
+  frontend:
+    build: *app-build
+    init: true
+    restart: unless-stopped
+    stop_grace_period: 10s
+    logging: *default-logging
+    env_file:
+      - .env
+    ports:
+      - "127.0.0.1:8080:8000"
+    expose:
+      - "8000"
+    networks:
+      - gateway_net
+    healthcheck:
+      test:
+        - CMD
+        - wget
+        - -qO-
+        - "http://127.0.0.1:8000/health/live"
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 10s

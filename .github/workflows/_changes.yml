@@ -52,6 +52,12 @@ jobs:
               - 'uv.lock'
               - '.dockerignore'
               - '.github/workflows/**'
+            frontend:
+              - 'frontend/**'
+              - '!frontend/**/*.md'
+              - '!frontend/compose.dev.yml'
+              - '.dockerignore'
+              - '.github/workflows/**'
 
       - id: modify
         env:
@@ -60,14 +66,14 @@ jobs:
         run: |
           services="$CHANGED"
           if [ "$FORCE" = "true" ]; then
-            services='["catalog-service", "order-service"]' # shortcut: keep in sync with filters above
+            services='["catalog-service", "order-service", "frontend"]' # shortcut: keep in sync with filters above
           fi
 
           echo "services=$services" >> "$GITHUB_OUTPUT"
 
           # GitHub rejects an empty matrix; noop lets jobs skip via if
           if [ "$services" = "[]" ]; then
-            echo 'matrix={"include":[{"service":"noop","dir":"noop"}]}' >> "$GITHUB_OUTPUT"
+            echo 'matrix={"include":[{"service":"noop","dir":"noop","kind":"none"}]}' >> "$GITHUB_OUTPUT"
           else
-            echo "matrix={\"include\":$(echo "$services" | jq -c 'map({service: ., dir: .})')}" >> "$GITHUB_OUTPUT"
+            echo "matrix={\"include\":$(echo "$services" | jq -c 'map({service: ., dir: ., kind: (if . == "frontend" then "node" else "python" end)})')}" >> "$GITHUB_OUTPUT"
           fi

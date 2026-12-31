@@ -80,7 +80,7 @@ jobs:
 
           docker compose -f "$SERVICE/compose.yml" -f infra/compose.yml -f /tmp/compose.smoke.yml up -d --no-build
 
-          PORT=$(jq -r '.services | to_entries[] | select(.key|endswith("-api")) | .value.ports[0].published' /tmp/compose.json)
+          PORT=$(jq -r '.services | to_entries[] | select(.value.ports != null and (.value.ports | length > 0)) | .value.ports[0].published' /tmp/compose.json | head -n1)
           for i in $(seq 1 30); do
             if curl --fail --silent "http://127.0.0.1:$PORT/health/ready"; then
               exit 0
