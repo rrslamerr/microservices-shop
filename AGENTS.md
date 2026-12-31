@@ -26,7 +26,7 @@
 - Files per service: `Dockerfile`, `compose.yml`, `compose.dev.yml`, `compose.prod.yml`, `.env.example`, `alembic.ini`, `pyproject.toml`, `README.md`, `tests/`.
 - Frontend uses the same compose/env files plus `nginx.conf`; Node 22, `oxlint`, `oxfmt`, `tsc`/Vite build, no tests yet. Its container listens on `0.0.0.0:8000` and serves `/health/live` and `/health/ready`.
 - Layers: `api/` (routers, dependencies) → `services/` → `repositories/` (protocol + impl) → `models/`; `clients/`, `dto/`, `schemas/`, `core/`, `middleware/`, `db/`.
-- Separate `*_internal_net` per service for db; only `*-api` joins `gateway_net`.
+- Separate `*_internal_net` per service for db (and `monitoring_internal_net` for the monitoring stack); only `*-api`, `frontend` and `prometheus` join `gateway_net`.
 - API listens on `0.0.0.0:8000`; `/health/live` for container healthcheck, `/health/ready` for smoke checks (checks DB only).
 - Each service has its own `app` package; scope imports per service (CI passes `-o pythonpath=<dir>`).
 - Services expose `/metrics` (prometheus-fastapi-instrumentator, `/health` and `/metrics` excluded from HTTP metrics); business counters live in `app/core/metrics.py` with fixed label values only (no ids/paths): catalog has `products_created_total{status=created|failed}`, order has `orders_created_total{status=created}` and `order_items_total` (incremented only after commit; no `failed` label in order yet).
@@ -35,7 +35,7 @@
 ## CI/CD
 
 - `_changes.yml` produces the service matrix from path filters — add a filter when adding a service; `force` list is hardcoded (`shortcut`).
-- `ci.yml`: Python lint (`ruff`), types (`mypy`), tests (`alembic upgrade head`, `alembic check`, `pytest` with coverage, `CATALOG_URL=http://127.0.0.1:1` to fail on unmocked catalog calls), frontend lint/format/typecheck/build, and Docker build on PRs. Matrix entries carry `kind: python|node`.
+- `ci.yml`: Python lint (`ruff`), types (`mypy`), tests (`alembic upgrade head`, `alembic check`, `pytest` with coverage, `CATALOG_URL=http://127.0.0.1:1` to fail on unmocked catalog calls), frontend lint/format/typecheck/build, and Docker build on PRs. `_changes.yml` outputs split `python_matrix`/`node_matrix` with `has_python`/`has_node` (no `kind` field).
 - `cd.yml` deploys each changed service via `_deploy.yml`: build, compose smoke test, push to GHCR.
 - Smoke resolves the published port and the built service names from `docker compose config`, but still assumes `/health/ready`.
 - `monitoring` is not in the service matrix and has no CD: `_changes.yml` has a `monitoring` filter and `has_monitoring` output (forced too); `ci.yml` `monitoring` job runs `monitoring/check.py`, which validates root `compose.dev.yml`/`compose.prod.yml` and runs `promtool check config`, `loki -verify-config`, `alloy fmt --test`, `alloy validate` using the pinned images (keep those tags in sync with `monitoring/compose.yml`).
@@ -47,6 +47,6 @@
 - `uv run mypy <dir>`
 - `uv run pytest <dir>/tests -o pythonpath=<dir> --cov=<dir>/app`
 - `npm --prefix frontend run lint`, `format:check`, `typecheck`, `build`
-- `docker compose -f compose.dev.yml config` / `docker compose -f compose.prod.yml config` (needs `monitoring/.env`, copy from `.env.example`; `.env` is gitignored)
+- `docker compose -f compose.dev.yml config` / `docker compose -f compose.prod.yml config` (needs `.env` in every included dir — catalog, order, frontend, monitoring — copy from `.env.example`; `.env` is gitignored)
 - Monitoring configs: `promtool check config` (prom/prometheus), `loki -config.file=... -verify-config` (grafana/loki), `alloy fmt --test` and `alloy validate` (grafana/alloy, with `ENVIRONMENT=dev`) — same commands as the CI `monitoring` job.
-- `pre-commit` hooks run ruff, mypy and per-service pytest on changed Python services, plus oxlint, oxfmt and build for frontend, and `monitoring/check.py` (same monitoring config checks, creates `monitoring/.env` from `.env.example` if missing).
+- `pre-commit` hooks run ruff, mypy and per-service pytest on changed Python services, plus oxlint, oxfmt and build for frontend, and `monitoring/check.py` (same monitoring config checks; before validating compose it copies every missing `<dir>/.env` from `.env.example`, because root compose includes every service and `env_file: .env` is required).
