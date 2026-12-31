@@ -31,10 +31,10 @@ jobs:
 
   lint:
     needs: changes
-    if: ${{ needs.changes.outputs.services != '[]' && matrix.kind == 'python' }}
+    if: ${{ needs.changes.outputs.has_python == 'true' }}
     strategy:
       fail-fast: false
-      matrix: ${{ fromJSON(needs.changes.outputs.matrix) }}
+      matrix: ${{ fromJSON(needs.changes.outputs.python_matrix) }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
 
@@ -60,10 +60,10 @@ jobs:
 
   frontend:
     needs: changes
-    if: ${{ needs.changes.outputs.services != '[]' && matrix.kind == 'node' }}
+    if: ${{ needs.changes.outputs.has_node == 'true' }}
     strategy:
       fail-fast: false
-      matrix: ${{ fromJSON(needs.changes.outputs.matrix) }}
+      matrix: ${{ fromJSON(needs.changes.outputs.node_matrix) }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     defaults:
@@ -97,10 +97,10 @@ jobs:
 
   test:
     needs: changes
-    if: ${{ needs.changes.outputs.services != '[]' && matrix.kind == 'python' }}
+    if: ${{ needs.changes.outputs.has_python == 'true' }}
     strategy:
       fail-fast: false
-      matrix: ${{ fromJSON(needs.changes.outputs.matrix) }}
+      matrix: ${{ fromJSON(needs.changes.outputs.python_matrix) }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
 

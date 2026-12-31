@@ -15,6 +15,18 @@ on:
       matrix:
         description: JSON matrix for strategy
         value: ${{ jobs.changes.outputs.matrix }}
+      python_matrix:
+        description: JSON matrix of Python services
+        value: ${{ jobs.changes.outputs.python_matrix }}
+      node_matrix:
+        description: JSON matrix of Node services
+        value: ${{ jobs.changes.outputs.node_matrix }}
+      has_python:
+        description: Whether any Python service changed
+        value: ${{ jobs.changes.outputs.has_python }}
+      has_node:
+        description: Whether any Node service changed
+        value: ${{ jobs.changes.outputs.has_node }}
 
 permissions:
   contents: read
@@ -27,6 +39,10 @@ jobs:
     outputs:
       services: ${{ steps.modify.outputs.services }}
       matrix: ${{ steps.modify.outputs.matrix }}
+      python_matrix: ${{ steps.modify.outputs.python_matrix }}
+      node_matrix: ${{ steps.modify.outputs.node_matrix }}
+      has_python: ${{ steps.modify.outputs.has_python }}
+      has_node: ${{ steps.modify.outputs.has_node }}
 
     steps:
       - uses: actions/checkout@v7
@@ -71,9 +87,23 @@ jobs:
 
           echo "services=$services" >> "$GITHUB_OUTPUT"
 
+          python=$(echo "$services" | jq -c 'map(select(. != "frontend"))')
+          node=$(echo "$services" | jq -c 'map(select(. == "frontend"))')
+          to_matrix() {
+            if [ "$1" = "[]" ]; then
+              echo '{"include":[{"service":"noop","dir":"noop"}]}'
+            else
+              echo "{\"include\":$(echo "$1" | jq -c 'map({service: ., dir: .})')}"
+            fi
+          }
+          echo "python_matrix=$(to_matrix "$python")" >> "$GITHUB_OUTPUT"
+          echo "node_matrix=$(to_matrix "$node")" >> "$GITHUB_OUTPUT"
+          echo "has_python=$([ "$python" != "[]" ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+          echo "has_node=$([ "$node" != "[]" ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+
           # GitHub rejects an empty matrix; noop lets jobs skip via if
           if [ "$services" = "[]" ]; then
-            echo 'matrix={"include":[{"service":"noop","dir":"noop","kind":"none"}]}' >> "$GITHUB_OUTPUT"
+            echo 'matrix={"include":[{"service":"noop","dir":"noop"}]}' >> "$GITHUB_OUTPUT"
           else
-            echo "matrix={\"include\":$(echo "$services" | jq -c 'map({service: ., dir: ., kind: (if . == "frontend" then "node" else "python" end)})')}" >> "$GITHUB_OUTPUT"
+            echo "matrix=$(to_matrix "$services")" >> "$GITHUB_OUTPUT"
           fi
