@@ -44,6 +44,14 @@ jobs:
               - 'uv.lock'
               - '.dockerignore'
               - '.github/workflows/**'
+            order-service:
+              - 'order-service/**'
+              - '!order-service/**/*.md'
+              - '!order-service/compose.dev.yml'
+              - 'pyproject.toml'
+              - 'uv.lock'
+              - '.dockerignore'
+              - '.github/workflows/**'
 
       - id: modify
         env:
@@ -52,7 +60,7 @@ jobs:
         run: |
           services="$CHANGED"
           if [ "$FORCE" = "true" ]; then
-            services='["catalog-service"]' # shortcut: keep in sync with filters above
+            services='["catalog-service", "order-service"]' # shortcut: keep in sync with filters above
           fi
 
           echo "services=$services" >> "$GITHUB_OUTPUT"

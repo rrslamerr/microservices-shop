@@ -80,9 +80,9 @@ jobs:
 
           docker compose -f "$SERVICE/compose.yml" -f infra/compose.yml -f /tmp/compose.smoke.yml up -d --no-build
 
-          # shortcut: assumes /health/ready on 127.0.0.1:8000; route per service if it differs
+          PORT=$(jq -r '.services | to_entries[] | select(.key|endswith("-api")) | .value.ports[0].published' /tmp/compose.json)
           for i in $(seq 1 30); do
-            if curl --fail --silent http://127.0.0.1:8000/health/ready; then
+            if curl --fail --silent "http://127.0.0.1:$PORT/health/ready"; then
               exit 0
             fi
             sleep 2

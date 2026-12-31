@@ -1,5 +1,5 @@
 [tool.uv.workspace]
-members = ["catalog-service"]
+members = ["catalog-service", "order-service"]
 
 [dependency-groups]
 dev = [
@@ -24,6 +24,7 @@ known-first-party = ["app"]
 
 [tool.ruff.lint.per-file-ignores]
 "catalog-service/tests/**" = ["S101"]
+"order-service/tests/**" = ["S101"]
 
 [tool.mypy]
 plugins = ["pydantic.mypy"]
@@ -37,15 +38,19 @@ init_forbid_extra = true
 warn_required_dynamic_aliases = true
 
 [tool.pyright]
-extraPaths = ["catalog-service"]
+# Each service has its own top-level `app` package; scope imports per service
+# so Pylance doesn't resolve `app.*` from the wrong one.
+executionEnvironments = [
+    { root = "catalog-service", extraPaths = ["catalog-service"] },
+    { root = "order-service", extraPaths = ["order-service"] },
+]
 
 [tool.pytest.ini_options]
 asyncio_mode = "strict"
 asyncio_default_fixture_loop_scope = "function"
 asyncio_default_test_loop_scope = "function"
-testpaths = ["catalog-service/tests"]
+testpaths = ["catalog-service/tests", "order-service/tests"]
 pythonpath = ["catalog-service"]
-addopts = "--cov=catalog-service/app --cov-report=term-missing"
 
 [tool.coverage.run]
 branch = true

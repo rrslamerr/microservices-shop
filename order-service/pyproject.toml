@@ -1,0 +1,17 @@
+[project]
+name = "order-service"
+version = "0.1.0"
+description = "Order microservice"
+readme = "README.md"
+authors = [{ name = "Sergey Velichko", email = "s.velichko.06@gmail.com" }]
+requires-python = ">=3.15"
+dependencies = [
+    "fastapi>=0.168,<0.169",
+    "asyncpg>=0.32,<0.33",
+    "pydantic-settings>=2.16,<2.17",
+    "uvicorn[standard]>=0.58,<0.59",
+    "sqlalchemy[asyncio]>=2.1,<2.2",
+    "alembic>=1.20,<1.21",
+    "python-json-logger>=4.2,<4.3",
+    "httpx>=0.29,<0.30",
+]

@@ -101,6 +101,8 @@ jobs:
           POSTGRES_USER: user
           POSTGRES_PASSWORD: password
           POSTGRES_DB: ${{ matrix.service }}
+          # Tests fake catalog HTTP calls; fail fast if a test bypasses the fake.
+          CATALOG_URL: http://127.0.0.1:1
         run: |
           uv run alembic -c ${{ matrix.dir }}/alembic.ini upgrade head
           uv run alembic -c ${{ matrix.dir }}/alembic.ini check

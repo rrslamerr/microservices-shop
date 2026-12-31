@@ -1,0 +1,33 @@
+include:
+  - ./compose.yml
+
+services:
+  order-db:
+    # Host access for host-run pytest; matches POSTGRES_PORT in .env.
+    ports:
+      - "127.0.0.1:15433:5432"
+
+  order-migrations:
+    # Live code so autogenerate sees current models without a rebuild.
+    volumes:
+      - ./app:/app/app
+      - ./alembic:/app/alembic
+      - ./alembic.ini:/app/alembic.ini:ro
+
+  order-api:
+    command: >
+      uvicorn app.main:app
+      --host 0.0.0.0
+      --port 8000
+      --reload
+      --reload-dir /app/app
+      --no-access-log
+      --proxy-headers
+      --forwarded-allow-ips='*'
+    environment:
+      DEBUG: "true"
+      LOG_LEVEL: DEBUG
+    volumes:
+      - ./app:/app/app
+      - ./alembic:/app/alembic
+      - ./alembic.ini:/app/alembic.ini:ro
